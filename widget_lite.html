@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CozyFocus Overlay · Pomodoro Timer, Task List, Clock &amp; Custom Status Text</title>
+<!--
+  CozyFocus Pro v1.0 · widget.html — the on-stream overlay (OBS Browser Source)
+  Paste the URL produced by customizer.html into the Browser Source "URL" field.
+  Do NOT tick "Local file" in OBS: that option strips the ?query settings.
+  100% offline. The only optional network connection is ws://127.0.0.1 (your own OBS).
+-->
+<style>
+html, body { background: transparent !important; overflow: hidden !important; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; }
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --font-latin: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-cjk: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+}
+
+#stage {
+  position: absolute; left: 50%; top: 50%;
+  transform-origin: 50% 50%;
+  --fs: 1; --scrim: .6;
+  font-family: var(--font-latin), var(--font-cjk);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#stage.lang-zh { font-family: var(--font-cjk), var(--font-latin); }
+
+/* ---------------- Themes (CSS variable sets, no images) ---------------- */
+.theme-cafe {
+  --bg: 246, 236, 223; --fg: #3b2a20; --fg-rgb: 59, 42, 32; --fg-soft: #6e5140;
+  --accent: #c0703a; --break: #6f9460; --track: rgba(59, 42, 32, .14);
+  --halo: rgba(255, 248, 238, .95); --radius: 22px; --rim: rgba(120, 80, 50, .18);
+  --shadow: 0 14px 34px rgba(60, 35, 20, .28);
+}
+.theme-glass {
+  --bg: 10, 12, 20; --fg: #f5f7ff; --fg-rgb: 245, 247, 255; --fg-soft: #c3cbe0;
+  --accent: #8ab4ff; --break: #7ee0b5; --track: rgba(255, 255, 255, .14);
+  --halo: rgba(0, 0, 0, .85); --radius: 22px; --rim: rgba(255, 255, 255, .22);
+  --shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+.theme-sage {
+  --bg: 244, 241, 230; --fg: #1c2e23; --fg-rgb: 28, 46, 35; --fg-soft: #4a6151;
+  --accent: #5f8a5c; --break: #b8873f; --track: rgba(36, 56, 44, .14);
+  --halo: rgba(250, 248, 240, .95); --radius: 26px; --rim: rgba(70, 100, 70, .22);
+  --shadow: 0 14px 34px rgba(30, 50, 35, .22);
+}
+.theme-pixel {
+  --bg: 8, 6, 22; --fg: #e8f7ff; --fg-rgb: 232, 247, 255; --fg-soft: #a9bce0;
+  --accent: #ff4fd8; --break: #37f0c8; --track: rgba(232, 247, 255, .14);
+  --halo: rgba(0, 0, 0, .9); --radius: 0px; --rim: var(--accent);
+  --shadow: 0 0 22px rgba(255, 79, 216, .25);
+}
+#stage.theme-pixel { font-family: var(--font-mono), var(--font-cjk); }
+
+/* ---------------- Card shell ---------------- */
+.card {
+  position: absolute; inset: 14px;
+  color: var(--fg);
+  background: rgba(var(--bg), var(--scrim));
+  border-radius: var(--radius);
+  border: 1px solid var(--rim);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  font-size: calc(16px * var(--fs));
+}
+#stage.no-scrim .card { box-shadow: none; border-color: transparent; }
+.theme-glass .card { -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
+.theme-glass .card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.theme-pixel .card {
+  border: 0; inset: 18px;
+  box-shadow:
+    4px 0 0 0 var(--accent), -4px 0 0 0 var(--accent), 0 4px 0 0 var(--accent), 0 -4px 0 0 var(--accent),
+    8px 0 0 0 rgba(var(--bg), var(--scrim)), -8px 0 0 0 rgba(var(--bg), var(--scrim));
+}
+#stage.no-scrim.theme-pixel .card { box-shadow: 4px 0 0 0 var(--accent), -4px 0 0 0 var(--accent), 0 4px 0 0 var(--accent), 0 -4px 0 0 var(--accent); }
+
+.tx-shadow .card { text-shadow: 0 1px 2px var(--halo), 0 0 10px var(--halo); }
+.tx-outline .card {
+  text-shadow: -1px -1px 0 var(--halo), 1px -1px 0 var(--halo), -1px 1px 0 var(--halo), 1px 1px 0 var(--halo),
+               0 -1.5px 0 var(--halo), 0 1.5px 0 var(--halo), -1.5px 0 0 var(--halo), 1.5px 0 0 var(--halo);
+}
+.tx-outline .ring circle, .tx-shadow .ring circle { filter: drop-shadow(0 0 2px var(--halo)); }
+
+.view { position: absolute; inset: 0; }
+.view.main { transition: opacity .35s ease, transform .35s ease; }
+.view.summary { display: none; }
+.showing-summary .view.main { opacity: 0; transform: scale(.97); }
+.reduced.showing-summary .view.main { transform: none; }
+
+/* ---------------- Decorations ---------------- */
+.deco { position: absolute; pointer-events: none; opacity: .55; }
+.deco svg { display: block; width: 100%; height: 100%; }
+.theme-sage .deco { right: -6px; top: -4px; width: 118px; height: 118px; color: var(--accent); }
+.theme-cafe .deco { right: 18px; top: 16px; width: 34px; height: 34px; color: var(--accent); opacity: .7; }
+.theme-glass .deco, .theme-pixel .deco { display: none; }
+.layout-bar .deco { display: none; }
+.theme-pixel .card::after {
+  content: ""; position: absolute; width: 4px; height: 4px; top: 22px; right: 30px; pointer-events: none;
+  background: var(--break);
+  box-shadow: -40px 18px 0 var(--accent), -18px 46px 0 rgba(232, 247, 255, .6), -70px 6px 0 rgba(232, 247, 255, .4);
+  opacity: .8;
+}
+.layout-bar.theme-pixel .card::after { display: none; }
+
+/* ---------------- Header: FOCUS 2/4 • Active task ---------------- */
+.hdr { display: flex; align-items: baseline; gap: .45em; min-width: 0; white-space: nowrap; font-weight: 700; letter-spacing: .02em; }
+.hdr .ph { text-transform: uppercase; letter-spacing: .12em; font-size: .78em; color: var(--accent-tx, var(--accent)); font-weight: 800; }
+.hdr.brk .ph { color: var(--break-tx, var(--break)); }
+.hdr .rd { font-size: .78em; color: var(--fg-soft); font-weight: 700; }
+.hdr .sep { color: var(--fg-soft); opacity: .8; }
+.hdr .act { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; display: inline-block; }
+.hdr .act.swap { animation: swapIn .5s cubic-bezier(.2, .8, .2, 1); }
+.hdr .pchip {
+  font-size: .62em; text-transform: uppercase; letter-spacing: .14em; font-weight: 800;
+  padding: .25em .6em; border-radius: 99px; border: 1px solid currentColor; color: var(--fg-soft);
+  flex: 0 0 auto; align-self: center;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+.theme-pixel .hdr .pchip { border-radius: 0; }
+@keyframes swapIn { from { opacity: 0; transform: translateY(.5em); } to { opacity: 1; transform: none; } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.reduced .hdr .pchip { animation: none; }
+.reduced .hdr .act.swap { animation: fadeIn .4s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------------- CARD layout (480x640) ---------------- */
+.layout-card .view.main { display: flex; flex-direction: column; padding: 26px 28px 22px; gap: 14px; }
+.layout-card .hdr { font-size: 1.12em; padding-right: 40px; }
+.layout-card .ringwrap { position: relative; align-self: center; flex: 0 0 auto; }
+.ring { display: block; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .trk { stroke: var(--track); }
+.ring .prg { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear, stroke .4s ease; }
+.ring .ticks line { stroke: var(--fg); }
+.theme-pixel .ring .ticks { display: none; }
+.ring.brk .prg { stroke: var(--break); }
+.theme-pixel .ring .prg { stroke-linecap: butt; }
+.theme-pixel .ring circle { stroke-width: 12; }
+.ringtxt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.time { font-weight: 800; letter-spacing: -.01em; line-height: 1; font-size: calc(58px * min(var(--fs), 1.25)); }
+.theme-pixel .time { letter-spacing: .02em; }
+.sub { margin-top: .5em; font-size: .8em; color: var(--fg-soft); font-weight: 600; max-width: 82%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tasks { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.th { display: flex; justify-content: space-between; align-items: baseline; font-size: .72em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--fg-soft); }
+.tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; }
+.t {
+  position: relative; display: flex; align-items: center; gap: .6em; min-width: 0;
+  padding: .42em .65em; border-radius: calc(var(--radius) * .5);
+  /* Tiles are tinted toward the theme surface (never toward the text colour), so they can
+     only raise text contrast; the hairline (not a text surface) keeps them visible. */
+  background: rgba(var(--bg), calc(.25 * var(--scrimf, 1)));
+  box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), .12);
+  font-size: .95em; font-weight: 600;
+}
+.theme-pixel .t { border-radius: 0; }
+.t.active { background: rgba(var(--bg), calc(.5 * var(--scrimf, 1))); box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), .22); }
+.t.active::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 3px; background: var(--accent); }
+.t .cb {
+  flex: 0 0 auto; width: 1.15em; height: 1.15em; border-radius: .35em; border: 2px solid var(--fg-soft);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.theme-pixel .t .cb { border-radius: 0; }
+.t .cb svg { width: 100%; height: 100%; overflow: visible; }
+.t .cb path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; }
+.t.done .cb { background: var(--accent); border-color: var(--accent); }
+.t.done .cb path { stroke-dashoffset: 0; }
+.t .tt { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.t.done .tt { color: var(--fg-soft); }
+.t .tt::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 2px; border-radius: 2px;
+  background: currentColor; transform: scaleX(0); transform-origin: left center;
+}
+.t.done .tt::after { transform: scaleX(1); }
+.t.pop .cb { animation: cbPop .6s cubic-bezier(.3, 1.6, .5, 1); }
+.t.pop .cb path { animation: drawCheck .45s .1s ease-out both; }
+.t.pop .tt::after { animation: strike .45s .15s ease-out both; }
+.t.pop { animation: rowGlow .6s ease-out; }
+@keyframes cbPop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes drawCheck { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+@keyframes strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rowGlow { 0% { opacity: 1; } 30% { opacity: .75; } 100% { opacity: 1; } }
+.reduced .t.pop .cb, .reduced .t.pop { animation: none; }
+.reduced .t.pop .cb path, .reduced .t.pop .tt::after { animation-duration: .01s; }
+.t.more { background: transparent; box-shadow: none; justify-content: center; color: var(--fg-soft); font-size: .8em; padding: .1em; }
+.t.empty { background: transparent; box-shadow: none; color: var(--fg-soft); font-weight: 500; font-style: italic; justify-content: center; }
+
+.ft { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex: 0 0 auto; min-height: 1.8em; }
+.status { min-width: 0; font-weight: 600; font-size: .98em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.clock { font-weight: 800; font-size: 1.25em; letter-spacing: .02em; flex: 0 0 auto; color: var(--fg); }
+.clock .ap { font-size: .6em; margin-left: .2em; color: var(--fg-soft); }
+
+/* ---------------- BAR layout (1280x120) ---------------- */
+.layout-bar .card { inset: 10px; }
+.layout-bar.theme-pixel .card { inset: 14px; }
+.layout-bar .view.main { display: flex; align-items: center; gap: 26px; padding: 0 30px 6px; }
+.b-time { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; min-width: 150px; }
+.b-time .ph2 { font-size: .7em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-tx, var(--accent)); white-space: nowrap; }
+.b-time .ph2.brk { color: var(--break-tx, var(--break)); }
+.b-time .time { font-size: calc(46px * min(var(--fs), 1.2)); }
+.b-div { width: 1px; align-self: stretch; margin: 18px 0; background: var(--track); flex: 0 0 auto; }
+.b-mid { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.layout-bar .hdr { font-size: 1.3em; }
+.layout-bar .hdr .ph, .layout-bar .hdr .rd, .layout-bar .hdr .sep { display: none !important; }
+.layout-bar .status { font-size: 1em; color: var(--fg-soft); -webkit-line-clamp: 1; }
+.b-tasks { flex: 0 0 auto; text-align: center; }
+.b-tasks .big { font-size: 1.6em; font-weight: 800; line-height: 1; }
+.b-tasks .lbl, .b-clock .date { font-size: .68em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-soft); margin-top: .35em; white-space: nowrap; }
+.b-clock { flex: 0 0 auto; text-align: right; }
+.b-clock .clock { font-size: 1.9em; line-height: 1; }
+.b-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--track); overflow: hidden; }
+.b-prog i { position: absolute; inset: 0; background: var(--accent); transform-origin: left center; transform: scaleX(0); transition: transform .3s linear, background .4s ease; }
+.b-prog.brk i { background: var(--break); }
+.b-tasks.pulse .big { animation: cbPop .6s cubic-bezier(.3, 1.6, .5, 1); }
+
+/* hidden modules */
+.hide-timer .mod-timer, .hide-tasks .mod-tasks, .hide-clock .mod-clock, .hide-status .mod-status, .hide-round .rd { display: none !important; }
+.hide-timer .hdr .ph, .hide-timer .hdr .rd, .hide-timer .hdr .pchip { display: none; }
+.hide-timer .hdr .sep { display: none; }
+
+/* ---------------- Summary card ---------------- */
+.showing-summary .view.summary { display: flex; }
+.view.summary { flex-direction: column; justify-content: center; padding: 30px 32px; gap: 18px; opacity: 0; }
+.view.summary.in { animation: sumIn .6s cubic-bezier(.2, .8, .2, 1) forwards; }
+.view.summary.out { animation: sumOut .4s ease-in forwards; }
+.reduced .view.summary.in { animation: fadeIn .6s ease forwards; }
+.reduced .view.summary.out { animation: fadeOut .4s ease forwards; }
+@keyframes sumIn { from { opacity: 0; transform: translateY(26px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes sumOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-14px) scale(.97); } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+.sum-kicker { font-size: .78em; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-tx, var(--accent)); }
+.sum-title { font-size: 1.7em; font-weight: 800; line-height: 1.15; margin-top: .2em; }
+.sum-meta { font-size: .82em; color: var(--fg-soft); font-weight: 600; margin-top: .35em; }
+.sum-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sum-stats .st { text-align: center; padding: .8em .3em; border-radius: calc(var(--radius) * .6); background: rgba(var(--bg), calc(.3 * var(--scrimf, 1))); box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), .12); }
+.theme-pixel .sum-stats .st { border-radius: 0; }
+.sum-stats b { display: block; font-size: 1.75em; font-weight: 800; line-height: 1.05; }
+.sum-stats span { display: block; font-size: .7em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-soft); margin-top: .4em; }
+.sum-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: .92em; font-weight: 600; }
+.sum-list li { display: flex; gap: .55em; align-items: center; min-width: 0; }
+.sum-list li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sum-list .ck { color: var(--accent-tx, var(--accent)); font-weight: 900; flex: 0 0 auto; }
+.sum-list .more { color: var(--fg-soft); font-size: .9em; padding-left: 1.4em; }
+.sum-thanks { font-size: .95em; font-weight: 700; color: var(--fg-soft); }
+.view.summary.in .sum-stats .st, .view.summary.in .sum-list li { animation: riseIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+.view.summary.in .sum-stats .st:nth-child(2) { animation-delay: .08s; }
+.view.summary.in .sum-stats .st:nth-child(3) { animation-delay: .16s; }
+.view.summary.in .sum-list li:nth-child(1) { animation-delay: .22s; }
+.view.summary.in .sum-list li:nth-child(2) { animation-delay: .28s; }
+.view.summary.in .sum-list li:nth-child(3) { animation-delay: .34s; }
+.view.summary.in .sum-list li:nth-child(4) { animation-delay: .40s; }
+.view.summary.in .sum-list li:nth-child(5) { animation-delay: .46s; }
+.view.summary.in .sum-list li:nth-child(6) { animation-delay: .52s; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.reduced .view.summary.in .sum-stats .st, .reduced .view.summary.in .sum-list li { animation: none; }
+
+.layout-bar .view.summary { flex-direction: row; align-items: center; padding: 0 26px; gap: 22px; font-size: calc(16px * min(var(--fs), 1.15)); }
+.layout-bar .sum-head { flex: 0 1 250px; min-width: 0; }
+.layout-bar .sum-kicker { font-size: .7em; }
+.layout-bar .sum-title { font-size: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layout-bar .sum-meta { font-size: .75em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layout-bar .sum-stats { flex: 0 0 auto; grid-template-columns: repeat(3, 112px); gap: 8px; }
+.layout-bar .sum-stats .st { padding: .45em .3em; }
+.layout-bar .sum-stats b { font-size: 1.3em; }
+.layout-bar .sum-stats span { font-size: .62em; }
+/* Bar layout: completed-task names + "+N more" stay visible as a compact 2-column, 3-row grid */
+.layout-bar .sum-list { flex: 1 1 auto; min-width: 0; order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 18px; row-gap: 2px; font-size: .8em; line-height: 1.25; max-height: 100%; overflow: hidden; }
+.layout-bar .sum-list li { min-width: 0; }
+.layout-bar .sum-list .more { padding-left: 0; font-size: 1em; font-weight: 700; }
+.layout-bar .sum-stats { order: 3; }
+.layout-bar .sum-none { flex: 1 1 auto; min-width: 0; order: 2; font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.layout-bar .sum-thanks:not(.sum-none) { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<script>
+/* ==== BUS:BEGIN v1 — identical copy in widget.html, control.html, START_HERE.html (diff-checked) ==== */
+const Bus = (() => {
+  'use strict';
+  const APP = 'cozyfocus', V = 1, CHANNEL = 'cozyfocus.v1', LS_MSG = 'cozyfocus.v1.msg';
+  const src = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const listeners = new Set();
+  const statusListeners = new Set();
+  const seen = new Map();
+  const status = { local: false, bc: false, ls: false, ws: 'off', wsError: '' };
+  let bc = null, lsOk = false, localDisabled = false, started = false;
+  let ws = null, wsCfg = { enabled: false, port: 4455, password: '' };
+  let wsTimer = null, wsBackoff = 1000, wsReqId = 0, msgSeq = 0;
+
+  function setStatus(patch) {
+    Object.assign(status, patch);
+    const snap = Object.assign({}, status);
+    statusListeners.forEach((fn) => { try { fn(snap); } catch (e) { /* listener errors never break the bus */ } });
+  }
+
+  function deliver(msg, via) {
+    if (!msg || typeof msg !== 'object' || msg.app !== APP || msg.v !== V) return;
+    if (msg.src === src) return; // own echo (BroadcastCustomEvent echoes to sender)
+    const key = msg.src + '|' + msg.type + '|' + msg.seq + '|' + msg.ts;
+    if (seen.has(key)) return; // same envelope already arrived on the other transport
+    seen.set(key, Date.now());
+    if (seen.size > 400) {
+      let n = 0;
+      for (const k of seen.keys()) { seen.delete(k); if (++n >= 150) break; }
+    }
+    listeners.forEach((fn) => { try { fn(msg, via); } catch (e) { console.error('[cozyfocus]', e); } });
+  }
+
+  /* ---------- Transport A: BroadcastChannel + localStorage 'storage' event ---------- */
+  function startLocal() {
+    if (localDisabled) { setStatus({ bc: false, ls: false, local: false }); return; }
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        bc = new BroadcastChannel(CHANNEL);
+        bc.onmessage = (e) => deliver(e.data, 'local');
+      }
+    } catch (e) { bc = null; }
+    try {
+      const probe = 'cozyfocus.v1.probe';
+      localStorage.setItem(probe, src);
+      localStorage.removeItem(probe);
+      lsOk = true;
+      window.addEventListener('storage', (e) => {
+        if (e.key !== LS_MSG || !e.newValue) return;
+        try { deliver(JSON.parse(e.newValue), 'local'); } catch (err) { /* malformed */ }
+      });
+    } catch (e) { lsOk = false; }
+    setStatus({ bc: !!bc, ls: lsOk, local: !!bc || lsOk });
+  }
+
+  function sendLocal(env) {
+    if (localDisabled) return;
+    if (bc) { try { bc.postMessage(env); } catch (e) { /* channel closed */ } }
+    if (lsOk) { try { localStorage.setItem(LS_MSG, JSON.stringify(env)); } catch (e) { /* quota / disabled */ } }
+  }
+
+  /* ---------- SHA-256 (WebCrypto, with embedded pure-JS fallback) ---------- */
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ]);
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  function sha256Fallback(bytes) {
+    const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    const len = bytes.length;
+    const total = ((len + 9 + 63) >> 6) << 6;
+    const m = new Uint8Array(total);
+    m.set(bytes); m[len] = 0x80;
+    const dv = new DataView(m.buffer);
+    const bits = len * 8;
+    dv.setUint32(total - 8, Math.floor(bits / 4294967296));
+    dv.setUint32(total - 4, bits >>> 0);
+    const W = new Uint32Array(64);
+    for (let off = 0; off < total; off += 64) {
+      for (let t = 0; t < 16; t++) W[t] = dv.getUint32(off + t * 4);
+      for (let t = 16; t < 64; t++) {
+        const x = W[t - 15], y = W[t - 2];
+        const s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+        const s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
+        W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+      }
+      let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (let t = 0; t < 64; t++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const mj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + mj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    }
+    const out = new Uint8Array(32);
+    const ov = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) ov.setUint32(i * 4, H[i]);
+    return out;
+  }
+  async function sha256(bytes) {
+    try {
+      if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+        return new Uint8Array(await window.crypto.subtle.digest('SHA-256', bytes));
+      }
+    } catch (e) { /* insecure context: fall through */ }
+    return sha256Fallback(bytes);
+  }
+  function b64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+  async function authString(password, salt, challenge) {
+    const enc = new TextEncoder();
+    const secret = b64(await sha256(enc.encode(password + salt)));
+    return b64(await sha256(enc.encode(secret + challenge)));
+  }
+
+  /* ---------- Transport B: obs-websocket v5 BroadcastCustomEvent ---------- */
+  function wsConnect() {
+    clearTimeout(wsTimer);
+    if (!wsCfg.enabled) return;
+    let sock;
+    try { sock = new WebSocket('ws://127.0.0.1:' + wsCfg.port); } catch (e) { scheduleReconnect('unreachable'); return; }
+    ws = sock;
+    setStatus({ ws: 'connecting', wsError: status.wsError });
+    sock.onmessage = async (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || typeof m.op !== 'number') return;
+      if (m.op === 0) { // Hello
+        const d = { rpcVersion: 1, eventSubscriptions: 1 }; // 1 = General (includes CustomEvent)
+        const a = m.d && m.d.authentication;
+        if (a) {
+          try { d.authentication = await authString(wsCfg.password || '', a.salt, a.challenge); } catch (e) { /* server will reject */ }
+        }
+        if (ws === sock && sock.readyState === 1) sock.send(JSON.stringify({ op: 1, d }));
+      } else if (m.op === 2) { // Identified
+        wsBackoff = 1000;
+        setStatus({ ws: 'on', wsError: '' });
+      } else if (m.op === 5 && m.d && m.d.eventType === 'CustomEvent') {
+        deliver(m.d.eventData, 'ws');
+      }
+    };
+    sock.onerror = () => { /* onclose handles it */ };
+    sock.onclose = (ev) => {
+      if (ws !== sock) return; // superseded / manual close
+      ws = null;
+      let err = 'unreachable';
+      if (ev.code === 4009) err = 'auth';
+      else if (ev.code === 4010) err = 'version';
+      else if (status.ws === 'on') err = 'lost';
+      scheduleReconnect(err);
+    };
+  }
+  function scheduleReconnect(err) {
+    setStatus({ ws: 'error', wsError: err });
+    const delay = wsBackoff;
+    wsBackoff = Math.min(wsBackoff * 2, 30000);
+    clearTimeout(wsTimer);
+    wsTimer = setTimeout(wsConnect, delay);
+  }
+  function sendWs(env) {
+    if (!ws || ws.readyState !== 1 || status.ws !== 'on') return false;
+    try {
+      ws.send(JSON.stringify({ op: 6, d: { requestType: 'BroadcastCustomEvent', requestId: 'cf' + src + (++wsReqId), requestData: { eventData: env } } }));
+      return true;
+    } catch (e) { return false; }
+  }
+  function configureWs(cfg) {
+    clearTimeout(wsTimer);
+    const old = ws; ws = null;
+    if (old) { try { old.close(1000); } catch (e) { /* already closed */ } }
+    wsBackoff = 1000;
+    wsCfg = {
+      enabled: !!(cfg && cfg.enabled),
+      port: Math.min(65535, Math.max(1, parseInt(cfg && cfg.port, 10) || 4455)),
+      password: (cfg && cfg.password) || ''
+    };
+    if (wsCfg.enabled) wsConnect(); else setStatus({ ws: 'off', wsError: '' });
+  }
+
+  /* ---------- Public API ---------- */
+  function init(opts) {
+    if (started) return;
+    started = true;
+    opts = opts || {};
+    localDisabled = !!opts.disableLocal;
+    startLocal();
+    configureWs({ enabled: opts.ws, port: opts.wsport, password: opts.wspw });
+  }
+  function send(type, payload, seq) {
+    const env = { app: APP, v: V, type: type, seq: typeof seq === 'number' ? seq : ++msgSeq, ts: Date.now(), src: src, payload: payload === undefined ? null : payload };
+    sendLocal(env);
+    sendWs(env);
+    return env;
+  }
+  return {
+    init, configureWs, send, authString, sha256Fallback, src,
+    on(fn) { listeners.add(fn); },
+    onStatus(fn) { statusListeners.add(fn); fn(Object.assign({}, status)); },
+    get status() { return Object.assign({}, status); }
+  };
+})();
+/* ==== BUS:END ==== */
+</script>
+<script>
+/* ==== CONTRAST:BEGIN v1 — identical copy in widget.html and customizer.html ==== */
+const Contrast = (() => {
+  'use strict';
+  const TARGET = 4.5; // locked minimum for every piece of displayed text
+  // Must match the .theme-* CSS variable sets in widget.html.
+  const THEMES = {
+    cafe: { bg: [246, 236, 223], fg: '#3b2a20', soft: '#6e5140', accent: '#c0703a', brk: '#6f9460' },
+    glass: { bg: [10, 12, 20], fg: '#f5f7ff', soft: '#c3cbe0', accent: '#8ab4ff', brk: '#7ee0b5' },
+    sage: { bg: [244, 241, 230], fg: '#1c2e23', soft: '#4a6151', accent: '#5f8a5c', brk: '#b8873f' },
+    pixel: { bg: [8, 6, 22], fg: '#e8f7ff', soft: '#a9bce0', accent: '#ff4fd8', brk: '#37f0c8' }
+  };
+  // Worst-case representative colours of each preview backdrop.
+  const BACKDROPS = {
+    dark: [[15, 18, 32], [40, 30, 70]],
+    white: [[255, 255, 255]],
+    webcam: [[255, 246, 234], [241, 199, 154]],
+    checker: [[255, 255, 255], [204, 204, 204]]
+  };
+  const ALL = [].concat(BACKDROPS.dark, BACKDROPS.white, BACKDROPS.webcam, BACKDROPS.checker);
+  function hex(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h.replace(/./g, '$&$&');
+    const n = parseInt(h, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function toHex(c) { return '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+  function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function lum(rgb) { return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]); }
+  function ratio(a, b) { const l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  function mix(a, b, t) { return a.map((v, i) => v * (1 - t) + b[i] * t); }
+  // Every surface text is drawn on: the plain card (scrim over backdrop) and the most
+  // strongly tinted tile (.t.active: theme surface --bg at 50% x max(.35, scrim) over the card).
+  // Tiles (.t 25%, .sum-stats .st 30%, .t.active 50%) all lie on the straight line between
+  // these two surfaces, so the card and the strongest tile bound every text surface.
+  function surfaces(th, scrim, bds) {
+    const a = Math.max(0, Math.min(100, scrim)) / 100, tile = 0.5 * Math.max(0.35, a), out = [];
+    bds.forEach((bg) => { const card = mix(bg, th.bg, a); out.push(card, mix(card, th.bg, tile)); });
+    return out;
+  }
+  // Pull a colour toward the theme foreground until it reaches 4.5:1 on every surface
+  // (or the foreground's own contrast there, when even the foreground cannot reach 4.5:1).
+  // Checked on the rounded hex value that is actually rendered.
+  function safe(color, th, surf) {
+    const fg = hex(th.fg);
+    const ok = (c) => surf.every((s) => ratio(c, s) >= Math.min(TARGET, ratio(fg, s)) - 1e-9);
+    for (let i = 0; i < 50; i++) { const c = hex(toHex(mix(hex(color), fg, i / 50))); if (ok(c)) return toHex(c); }
+    return th.fg;
+  }
+  // Text colours the widget actually renders for this theme / accent / scrim.
+  function colors(theme, accent, scrim) {
+    const th = THEMES[theme] || THEMES.cafe;
+    const surf = surfaces(th, scrim, ALL);
+    return { fg: th.fg, soft: safe(th.soft, th, surf), accent: safe(accent || th.accent, th, surf), brk: safe(th.brk, th, surf) };
+  }
+  // Lowest contrast of ALL displayed text (primary, secondary, phase labels, accent) on a backdrop.
+  function report(theme, accent, scrim, backdrop) {
+    const th = THEMES[theme] || THEMES.cafe;
+    const c = colors(theme, accent, scrim);
+    const surf = surfaces(th, scrim, BACKDROPS[backdrop] || ALL);
+    let min = Infinity, which = 'fg';
+    ['fg', 'soft', 'accent', 'brk'].forEach((k) => {
+      surf.forEach((s) => { const r = ratio(hex(c[k]), s); if (r < min) { min = r; which = k; } });
+    });
+    return { ratio: min, which, colors: c };
+  }
+  return { TARGET, THEMES, BACKDROPS, colors, report, ratio, hex };
+})();
+/* ==== CONTRAST:END ==== */
+</script>
+<script>
+(() => {
+  'use strict';
+
+  /* ================= i18n ================= */
+  const I18N = {
+    en: {
+      focus: 'Focus', short: 'Short break', long: 'Long break', idle: 'Ready',
+      paused: 'Paused', timesUp: "Time's up!", readySub: 'Ready to focus',
+      nextShort: 'Next: short break', nextLong: 'Next: long break', nextFocus: 'Next: focus',
+      tasks: 'Tasks', more: '+{n} more', noTasks: 'Tasks will appear here', done: 'done',
+      sumKicker: 'Session complete', sumTitle: 'Focus summary', focusTime: 'Focus time',
+      pomodoros: 'Pomodoros', tasksDone: 'Tasks done', thanks: 'Thanks for focusing with me ♥',
+      noneDone: 'Showing up is what counts today.',
+      demoStatus: '☕ coding the shader', demoHandle: '@cozystreamer',
+      demoTasks: ['Reply to chat questions', 'Sketch the level layout', 'Writing shader', 'Fix the water reflection', 'Commit & push', 'Plan tomorrow']
+    },
+    zh: {
+      focus: '专注', short: '短休息', long: '长休息', idle: '准备',
+      paused: '已暂停', timesUp: '时间到！', readySub: '准备开始专注',
+      nextShort: '下一步：短休息', nextLong: '下一步：长休息', nextFocus: '下一步：专注',
+      tasks: '任务', more: '还有 {n} 项', noTasks: '任务会显示在这里', done: '已完成',
+      sumKicker: '本场结束', sumTitle: '专注总结', focusTime: '专注时长',
+      pomodoros: '番茄数', tasksDone: '完成任务', thanks: '谢谢你陪我一起专注 ♥',
+      noneDone: '今天能坐下来，就已经很棒了。',
+      demoStatus: '☕ 正在写着色器', demoHandle: '@温柔主播',
+      demoTasks: ['回复弹幕问题', '画关卡草图', '编写着色器', '修复水面反射', '提交代码', '规划明天']
+    }
+  };
+
+  /* ================= Config from URL (never from OBS "Local file") ================= */
+  const q = new URLSearchParams(location.search);
+  const clampInt = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const pick = (v, list, d) => (list.indexOf(v) >= 0 ? v : d);
+  const navZh = /^zh/i.test(navigator.language || '');
+  const showList = (q.get('show') || 'timer,tasks,clock,status,round').split(',').map((s) => s.trim().toLowerCase());
+  const accentRaw = (q.get('accent') || '').replace(/^#/, '');
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CFG = {
+    theme: pick(q.get('theme'), ['cafe', 'glass', 'sage', 'pixel'], 'cafe'),
+    layout: pick(q.get('layout'), ['card', 'bar'], 'card'),
+    lang: pick(q.get('lang'), ['en', 'zh'], navZh ? 'zh' : 'en'),
+    accent: /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accentRaw) ? '#' + accentRaw : '',
+    scrim: clampInt(q.get('scrim'), 0, 100, 60),
+    text: pick(q.get('text'), ['none', 'shadow', 'outline'], 'shadow'),
+    scale: clampInt(q.get('scale'), 50, 200, 100),
+    show: new Set(showList),
+    clock: q.get('clock') === '12' ? 12 : 24,
+    chime: q.get('chime') !== '0',
+    vol: clampInt(q.get('vol'), 0, 100, 60),
+    motion: q.get('motion') !== '0' && !prefersReduced,
+    ws: q.get('ws') === '1',
+    wsport: clampInt(q.get('wsport'), 1, 65535, 4455),
+    wspw: q.get('wspw') || '',
+    summary: clampInt(q.get('summary'), 3, 15, 5),
+    demo: q.get('demo') === '1',
+    noA: q.get('debug_noA') === '1'
+  };
+  const T = I18N[CFG.lang];
+  const W = CFG.layout === 'bar' ? 1280 : 480;
+  const H = CFG.layout === 'bar' ? 120 : 640;
+  const CACHE_KEY = 'cozyfocus.v1.widgetCache';
+  const STATE_KEY = 'cozyfocus.v1.state';
+
+  /* ================= DOM ================= */
+  const stage = document.getElementById('stage');
+  const cls = ['theme-' + CFG.theme, 'layout-' + CFG.layout, 'lang-' + CFG.lang, 'tx-' + CFG.text];
+  if (!CFG.motion) cls.push('reduced');
+  if (CFG.scrim < 12) cls.push('no-scrim');
+  ['timer', 'tasks', 'clock', 'status', 'round'].forEach((m) => { if (!CFG.show.has(m)) cls.push('hide-' + m); });
+  stage.className = cls.join(' ');
+  stage.style.width = W + 'px';
+  stage.style.height = H + 'px';
+  stage.style.setProperty('--fs', String(CFG.scale / 100));
+  stage.style.setProperty('--scrim', String(CFG.scrim / 100));
+  stage.style.setProperty('--scrimf', String(Math.max(0.35, CFG.scrim / 100)));
+  if (CFG.accent) stage.style.setProperty('--accent', CFG.accent);
+  // Secondary text, phase labels and accent text (incl. a custom accent) are adjusted
+  // so every displayed text colour meets 4.5:1 on all reference backdrops whenever
+  // the primary foreground does at this scrim (see Contrast module above).
+  const TX = Contrast.colors(CFG.theme, CFG.accent, CFG.scrim);
+  stage.style.setProperty('--fg-soft', TX.soft);
+  stage.style.setProperty('--accent-tx', TX.accent);
+  stage.style.setProperty('--break-tx', TX.brk);
+  document.documentElement.lang = CFG.lang === 'zh' ? 'zh-CN' : 'en';
+
+  const DECO = {
+    sage: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M112 8C80 14 58 34 46 64c-6 15-9 30-10 46"/><path d="M88 18c-14 2-26 10-30 24 12 2 26-4 30-24z"/><path d="M70 40c-16 0-28 8-32 22 14 2 28-6 32-22z"/><path d="M104 30c-4 14-14 24-28 26 0-14 12-24 28-26z"/><path d="M90 52c-4 14-16 22-30 22 2-14 14-22 30-22z"/><path d="M60 70c-14-2-26 4-32 16 12 4 26-2 32-16z"/></svg>',
+    cafe: '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15h17v7a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z"/><path d="M23 17h2.5a3.5 3.5 0 0 1 0 7H23"/><path d="M11 4c-1.5 2 1.5 3 0 6M16 3c-1.5 2 1.5 3 0 6"/></svg>'
+  };
+  const RING_R = 88, RING_C = 2 * Math.PI * RING_R;
+  function ticksMarkup() {
+    let out = '<g class="ticks">';
+    for (let i = 0; i < 60; i++) {
+      const a = (i * 6) * Math.PI / 180, major = i % 5 === 0;
+      const r2 = 79, r1 = major ? 71.5 : 75;
+      const x1 = (100 + r1 * Math.cos(a)).toFixed(1), y1 = (100 + r1 * Math.sin(a)).toFixed(1);
+      const x2 = (100 + r2 * Math.cos(a)).toFixed(1), y2 = (100 + r2 * Math.sin(a)).toFixed(1);
+      out += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke-width="' + (major ? '1.6' : '0.9') + '" stroke-opacity="' + (major ? '0.42' : '0.18') + '"/>';
+    }
+    return out + '</g>';
+  }
+
+  function buildCard() {
+    const ringSize = Math.round(Math.min(244 * CFG.scale / 100, 300));
+    return '' +
+      '<div class="card">' +
+        '<div class="deco">' + (DECO[CFG.theme] || '') + '</div>' +
+        '<div class="view main">' +
+          '<header class="hdr" id="hdr"><span class="ph" id="ph"></span><span class="rd" id="rd"></span><span class="sep" id="sep">•</span><span class="act" id="act"></span><span class="pchip" id="pchip" hidden></span></header>' +
+          '<div class="ringwrap mod-timer" style="width:' + ringSize + 'px;height:' + ringSize + 'px">' +
+            '<svg class="ring" id="ring" viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="' + RING_R + '"></circle>' +
+            ticksMarkup() +
+            '<circle class="prg" id="prg" cx="100" cy="100" r="' + RING_R + '" stroke-dasharray="' + RING_C.toFixed(2) + '" stroke-dashoffset="0"></circle></svg>' +
+            '<div class="ringtxt"><div class="time" id="time">25:00</div><div class="sub" id="sub"></div></div>' +
+          '</div>' +
+          '<section class="tasks mod-tasks"><div class="th"><span>' + esc(T.tasks) + '</span><span id="tc"></span></div><ul class="tl" id="tl"></ul></section>' +
+          '<footer class="ft"><div class="status mod-status" id="status"></div><div class="clock mod-clock" id="clock"></div></footer>' +
+        '</div>' +
+        '<div class="view summary" id="summary"></div>' +
+      '</div>';
+  }
+  function buildBar() {
+    return '' +
+      '<div class="card">' +
+        '<div class="view main">' +
+          '<div class="b-time mod-timer"><div class="ph2" id="ph2"></div><div class="time" id="time">25:00</div></div>' +
+          '<div class="b-div mod-timer"></div>' +
+          '<div class="b-mid">' +
+            '<div class="hdr" id="hdr"><span class="ph" id="ph"></span><span class="rd" id="rd"></span><span class="sep" id="sep">•</span><span class="act" id="act"></span><span class="pchip" id="pchip" hidden></span></div>' +
+            '<div class="status mod-status" id="status"></div>' +
+          '</div>' +
+          '<div class="b-tasks mod-tasks" id="btasks"><div class="big" id="tc">0/0</div><div class="lbl">' + esc(T.tasks) + '</div></div>' +
+          '<div class="b-div mod-clock"></div>' +
+          '<div class="b-clock mod-clock"><div class="clock" id="clock"></div><div class="date" id="date"></div></div>' +
+          '<div class="b-prog mod-timer" id="bprog"><i id="bfill"></i></div>' +
+        '</div>' +
+        '<div class="view summary" id="summary"></div>' +
+      '</div>';
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  stage.innerHTML = CFG.layout === 'bar' ? buildBar() : buildCard();
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    hdr: $('hdr'), ph: $('ph'), rd: $('rd'), sep: $('sep'), act: $('act'), pchip: $('pchip'),
+    ring: $('ring'), prg: $('prg'), time: $('time'), sub: $('sub'), ph2: $('ph2'),
+    tl: $('tl'), tc: $('tc'), btasks: $('btasks'), status: $('status'), clock: $('clock'), date: $('date'),
+    bprog: $('bprog'), bfill: $('bfill'), summary: $('summary')
+  };
+
+  function fit() {
+    const s = Math.max(0.05, Math.min(window.innerWidth / W, window.innerHeight / H));
+    stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* ================= Audio (Web Audio synthesized, no files) ================= */
+  let actx = null, master = null;
+  function ensureAudio() {
+    try {
+      if (!actx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        actx = new AC();
+        master = actx.createGain();
+        master.gain.value = 1;
+        master.connect(actx.destination);
+      }
+      if (actx.state === 'suspended') actx.resume().catch(() => {});
+    } catch (e) { actx = null; }
+    return actx;
+  }
+  function bell(t, freq, dur, peak) {
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(master);
+    [[1, 1], [2.01, 0.32], [3.02, 0.1]].forEach(([mul, amp]) => {
+      const o = actx.createOscillator();
+      const og = actx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * mul, t);
+      og.gain.value = amp;
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
+  function playChime(force) {
+    if ((!CFG.chime && !force) || CFG.demo) return;
+    if (!ensureAudio()) return;
+    const v = (CFG.vol / 100) * 0.32;
+    if (v <= 0) return;
+    const t = actx.currentTime + 0.03;
+    bell(t, 880, 1.2, v);
+    bell(t + 0.24, 1318.5, 1.0, v * 0.8);
+  }
+  function playTick() {
+    if (!CFG.chime || CFG.demo) return;
+    if (!ensureAudio()) return;
+    const v = (CFG.vol / 100) * 0.12;
+    if (v <= 0) return;
+    bell(actx.currentTime + 0.02, 1568, 0.28, v);
+  }
+
+  /* ================= State ================= */
+  let cur = null;          // last applied snapshot from control.html
+  let gotLive = false;     // received at least one live state
+  let chimedFor = null;    // endsAt for which the phase-end chime already played
+  let lastActiveId = null;
+  const popIds = new Set();
+
+  const durOf = (s, phase) => {
+    const d = (s && s.durations) || { focus: 25, short: 5, long: 15 };
+    const key = phase === 'idle' ? 'focus' : phase;
+    return Math.max(1, Number(d[key]) || 25) * 60000;
+  };
+  function remainingOf(s, now) {
+    if (!s) return 25 * 60000;
+    if (s.running && s.endsAt) return Math.max(0, s.endsAt - now);
+    if (typeof s.pausedRemainingMs === 'number') return Math.max(0, s.pausedRemainingMs);
+    return durOf(s, s.phase);
+  }
+  function totalOf(s) {
+    if (s && typeof s.phaseTotalMs === 'number' && s.phaseTotalMs > 0) return s.phaseTotalMs;
+    return durOf(s, s ? s.phase : 'focus');
+  }
+  function fmt(ms) {
+    const sec = Math.ceil(ms / 1000);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p2 = (n) => (n < 10 ? '0' : '') + n;
+    return h > 0 ? h + ':' + p2(m) + ':' + p2(s) : p2(m) + ':' + p2(s);
+  }
+  function fmtDur(ms) {
+    const min = Math.round(ms / 60000);
+    const h = Math.floor(min / 60), m = min % 60;
+    if (CFG.lang === 'zh') return h > 0 ? h + '小时' + (m ? m + '分' : '') : m + '分钟';
+    return h > 0 ? h + 'h ' + (m < 10 ? '0' : '') + m + 'm' : m + 'm';
+  }
+  const phaseLabel = (p) => T[p] || T.idle;
+  const isBreak = (p) => p === 'short' || p === 'long';
+
+  function validState(s) { return s && typeof s === 'object' && s.v === 1 && typeof s.seq === 'number' && Array.isArray(s.tasks); }
+
+  function applyState(s, origin) {
+    if (!validState(s)) return false;
+    if (cur && s.seq <= cur.seq) return false; // older or duplicate (arrived on the other transport)
+    const prev = cur;
+    cur = s;
+    const now = Date.now();
+    if (origin === 'live') {
+      gotLive = true;
+      if (!CFG.demo) ensureAudio();
+      if (!CFG.demo) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ } }
+      if (prev) {
+        // newly completed tasks -> check micro-animation + soft tick
+        const before = new Map(prev.tasks.map((t) => [t.id, !!t.done]));
+        let any = false;
+        s.tasks.forEach((t) => { if (t.done && before.get(t.id) === false) { popIds.add(t.id); any = true; } });
+        if (any) {
+          playTick();
+          if (el.btasks) { el.btasks.classList.remove('pulse'); void el.btasks.offsetWidth; el.btasks.classList.add('pulse'); }
+          setTimeout(() => { popIds.clear(); }, 700);
+        }
+      }
+      // control completed a phase that this page did not chime for (e.g. it was hidden)
+      const ev = s.lastEvent;
+      if (ev && ev.type === 'complete' && ev.endedAt && ev.endedAt !== chimedFor && now - (ev.at || 0) < 8000) {
+        chimedFor = ev.endedAt;
+        playChime();
+      }
+    } else if (s.running && s.endsAt && s.endsAt <= now) {
+      chimedFor = s.endsAt; // stale snapshot from cache: don't chime on load
+    }
+    renderAll();
+    return true;
+  }
+
+  /* ================= Rendering ================= */
+  function renderAll() {
+    const s = cur;
+    const phase = s ? s.phase : 'idle';
+    const brk = isBreak(phase);
+    el.ph.textContent = phaseLabel(phase);
+    el.rd.textContent = s ? (s.round || 1) + '/' + (s.roundsPerSet || 4) : '1/4';
+    el.hdr.classList.toggle('brk', brk);
+    if (el.ph2) { el.ph2.textContent = phaseLabel(phase) + (CFG.show.has('round') && s ? '  ' + (s.round || 1) + '/' + (s.roundsPerSet || 4) : ''); el.ph2.classList.toggle('brk', brk); }
+    if (el.ring) el.ring.classList.toggle('brk', brk);
+    if (el.bprog) el.bprog.classList.toggle('brk', brk);
+
+    // active task header (FOCUS 2/4 • Writing Shader)
+    const tasks = s ? s.tasks : [];
+    const active = s && s.activeTaskId ? tasks.find((t) => t.id === s.activeTaskId && !t.done) : null;
+    const actText = active ? active.text : '';
+    const showActive = CFG.show.has('tasks') && !!actText;
+    if (el.act.textContent !== actText) {
+      el.act.textContent = actText;
+      if (actText && lastActiveId !== null && active && active.id !== lastActiveId) {
+        el.act.classList.remove('swap'); void el.act.offsetWidth; el.act.classList.add('swap');
+      }
+    }
+    lastActiveId = active ? active.id : '';
+    el.act.style.display = showActive ? '' : 'none';
+    el.sep.style.display = showActive && CFG.show.has('timer') ? '' : 'none';
+    const paused = !!(s && !s.running && s.phase !== 'idle');
+    el.pchip.hidden = !paused;
+    el.pchip.textContent = T.paused;
+    el.hdr.style.display = (CFG.show.has('timer') || showActive) ? '' : 'none';
+
+    // tasks
+    const doneCount = tasks.filter((t) => t.done).length;
+    if (el.tc) el.tc.textContent = tasks.length ? doneCount + '/' + tasks.length : (CFG.layout === 'bar' ? '–' : '');
+    if (el.tl) renderTaskList(tasks, active);
+
+    // status
+    const st = s && s.statusText ? s.statusText : '';
+    el.status.textContent = st;
+    el.status.style.display = st ? '' : 'none';
+    tick();
+  }
+
+  function renderTaskList(tasks, active) {
+    const fs = CFG.scale / 100;
+    let MAX = fs <= 0.8 ? 6 : fs <= 1.05 ? 4 : fs <= 1.3 ? 3 : 2;
+    if (!CFG.show.has('timer')) MAX += fs <= 1.05 ? 5 : 3;
+    if (!tasks.length) { el.tl.innerHTML = '<li class="t empty">' + esc(T.noTasks) + '</li>'; return; }
+    let start = 0;
+    if (tasks.length > MAX) {
+      const ai = active ? tasks.indexOf(active) : tasks.findIndex((t) => !t.done);
+      start = Math.max(0, Math.min((ai < 0 ? 0 : ai) - 1, tasks.length - MAX + 1));
+    }
+    const room = tasks.length > MAX ? MAX - 1 : MAX;
+    const slice = tasks.slice(start, start + room);
+    const hiddenCount = tasks.length - slice.length;
+    let html = '';
+    slice.forEach((t) => {
+      const c = ['t'];
+      if (t.done) c.push('done');
+      if (active && t.id === active.id) c.push('active');
+      if (popIds.has(t.id)) c.push('pop');
+      html += '<li class="' + c.join(' ') + '"><span class="cb"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span class="tt">' + esc(t.text) + '</span></li>';
+    });
+    if (hiddenCount > 0) html += '<li class="t more">' + esc(T.more.replace('{n}', hiddenCount)) + '</li>';
+    el.tl.innerHTML = html;
+  }
+
+  function fmtClock(d) {
+    let h = d.getHours();
+    const m = (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+    if (CFG.clock === 24) return (h < 10 ? '0' : '') + h + ':' + m;
+    const pm = h >= 12;
+    h = h % 12 || 12;
+    const ap = CFG.lang === 'zh' ? (pm ? '下午' : '上午') : (pm ? 'PM' : 'AM');
+    return CFG.lang === 'zh' ? '<span class="ap">' + ap + '</span>' + h + ':' + m : h + ':' + m + '<span class="ap">' + ap + '</span>';
+  }
+  let lastClockHtml = '', lastDate = '';
+  function tick() {
+    const now = Date.now();
+    const s = cur;
+    const rem = remainingOf(s, now);
+    const total = totalOf(s);
+    const t = fmt(rem);
+    if (el.time.textContent !== t) el.time.textContent = t;
+    const frac = Math.max(0, Math.min(1, rem / total));
+    if (el.prg) el.prg.setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));
+    if (el.bfill) el.bfill.style.transform = 'scaleX(' + (1 - frac).toFixed(4) + ')';
+
+    if (el.sub) {
+      let sub;
+      if (!s || s.phase === 'idle') sub = T.readySub;
+      else if (!s.running) sub = T.paused;
+      else if (rem <= 0) sub = T.timesUp;
+      else if (s.phase === 'focus') sub = (s.round || 1) >= (s.roundsPerSet || 4) ? T.nextLong : T.nextShort;
+      else sub = T.nextFocus;
+      if (el.sub.textContent !== sub) el.sub.textContent = sub;
+    }
+
+    // local phase-end chime (drift-free: compares absolute endsAt with the shared clock)
+    if (s && s.running && s.endsAt && now >= s.endsAt && chimedFor !== s.endsAt) {
+      chimedFor = s.endsAt;
+      if (now - s.endsAt < 5000) playChime();
+    }
+
+    const d = new Date(now);
+    const ch = fmtClock(d);
+    if (ch !== lastClockHtml) { el.clock.innerHTML = ch; lastClockHtml = ch; }
+    if (el.date) {
+      const ds = d.toLocaleDateString(CFG.lang === 'zh' ? 'zh-CN' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      if (ds !== lastDate) { el.date.textContent = ds; lastDate = ds; }
+    }
+  }
+
+  // 250 ms text loop, paused while the document is hidden
+  let loop = null;
+  function startLoop() { if (!loop) loop = setInterval(tick, 250); }
+  function stopLoop() { if (loop) { clearInterval(loop); loop = null; } }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopLoop(); else { tick(); startLoop(); } });
+
+  /* ================= End-of-Stream Focus Summary Card ================= */
+  let sumTimers = [];
+  function showSummary(p) {
+    p = p || {};
+    sumTimers.forEach(clearTimeout); sumTimers = [];
+    const names = Array.isArray(p.tasks) ? p.tasks : [];
+    const count = typeof p.tasksCount === 'number' ? p.tasksCount : names.length;
+    const shown = names.slice(0, 5);
+    const extra = Math.max(0, count - shown.length);
+    const dateStr = new Date(p.date || Date.now()).toLocaleDateString(CFG.lang === 'zh' ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    const meta = dateStr + (p.handle ? ' · ' + p.handle : '');
+    let list = '';
+    if (shown.length) {
+      shown.forEach((n) => { list += '<li><span class="ck">✓</span><span>' + esc(n) + '</span></li>'; });
+      if (extra > 0) list += '<li class="more">' + esc(T.more.replace('{n}', extra)) + '</li>';
+    }
+    const focusMs = Math.max(0, Number(p.focusMs) || 0);
+    const poms = Math.max(0, Number(p.pomodoros) || 0);
+    el.summary.innerHTML =
+      '<div class="sum-head"><div class="sum-kicker">✦ ' + esc(T.sumKicker) + '</div><div class="sum-title">' + esc(T.sumTitle) + '</div><div class="sum-meta">' + esc(meta) + '</div></div>' +
+      '<div class="sum-stats">' +
+        '<div class="st"><b id="sFocus">' + esc(fmtDur(focusMs)) + '</b><span>' + esc(T.focusTime) + '</span></div>' +
+        '<div class="st"><b id="sPom">' + poms + '</b><span>' + esc(T.pomodoros) + '</span></div>' +
+        '<div class="st"><b id="sTask">' + count + '</b><span>' + esc(T.tasksDone) + '</span></div>' +
+      '</div>' +
+      (list ? '<ul class="sum-list">' + list + '</ul>' : '<div class="sum-thanks sum-none">' + esc(T.noneDone) + '</div>') +
+      '<div class="sum-thanks">' + esc(T.thanks) + '</div>';
+    el.summary.classList.remove('in', 'out');
+    void el.summary.offsetWidth;
+    stage.classList.add('showing-summary');
+    el.summary.classList.add('in');
+    if (CFG.motion) countUp(focusMs, poms, count);
+    const holdMs = CFG.summary * 1000;
+    sumTimers.push(setTimeout(() => { el.summary.classList.remove('in'); el.summary.classList.add('out'); }, Math.max(1000, holdMs - 400)));
+    sumTimers.push(setTimeout(() => { stage.classList.remove('showing-summary'); el.summary.classList.remove('out'); }, holdMs));
+  }
+  function countUp(focusMs, poms, tasksN) {
+    const a = $('sFocus'), b = $('sPom'), c = $('sTask');
+    const t0 = performance.now(), D = 900;
+    function step(nowT) {
+      const k = Math.min(1, (nowT - t0) / D);
+      const e = 1 - Math.pow(1 - k, 3);
+      if (a) a.textContent = fmtDur(focusMs * e);
+      if (b) b.textContent = String(Math.round(poms * e));
+      if (c) c.textContent = String(Math.round(tasksN * e));
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ================= Demo mode (customizer preview, no bus, no sound) ================= */
+  function startDemo() {
+    const now = Date.now();
+    const tasks = T.demoTasks.map((text, i) => ({ id: 'd' + i, text, done: i < 2, doneAt: i < 2 ? now : null }));
+    let s = {
+      v: 1, seq: now, phase: 'focus', running: true, endsAt: now + (17 * 60 + 42) * 1000, pausedRemainingMs: null,
+      phaseTotalMs: 25 * 60000, durations: { focus: 25, short: 5, long: 15 }, round: 2, roundsPerSet: 4, autoStart: false,
+      tasks, activeTaskId: 'd2', statusText: T.demoStatus,
+      session: { startedAt: now - 3600000, focusMsTotal: 52 * 60000, pomodorosCompleted: 2, tasksCompleted: ['d0', 'd1'] }
+    };
+    applyState(s, 'live');
+    setInterval(() => {
+      const n = JSON.parse(JSON.stringify(cur));
+      n.seq = Math.max(cur.seq + 1, Date.now());
+      const idx = n.tasks.findIndex((t) => t.id === n.activeTaskId);
+      if (idx >= 0) {
+        n.tasks[idx].done = true;
+        const next = n.tasks.find((t) => !t.done);
+        n.activeTaskId = next ? next.id : null;
+      } else {
+        n.tasks.forEach((t, i) => { t.done = i < 2; });
+        n.activeTaskId = 'd2';
+      }
+      if (n.endsAt < Date.now() + 5000) n.endsAt = Date.now() + 25 * 60000;
+      applyState(n, 'live');
+    }, 6000);
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (d && d.cozyfocusDemo === 'summary') {
+        showSummary({ focusMs: 2 * 3600000 + 15 * 60000, pomodoros: 5, tasks: T.demoTasks.slice(0, 6), tasksCount: 7, handle: T.demoHandle, date: Date.now() });
+      }
+    });
+  }
+
+  /* ================= Boot ================= */
+  function readJSON(key) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+
+  if (CFG.demo) {
+    startDemo();
+  } else {
+    // 1) render last known snapshot immediately (survives OBS restart / refresh)
+    const cached = readJSON(CACHE_KEY);
+    const shared = readJSON(STATE_KEY); // same-origin control state, when storage is shared
+    const best = [cached, shared].filter(validState).sort((a, b) => b.seq - a.seq)[0];
+    if (best) applyState(best, 'cache'); else renderAll();
+
+    // 2) dual-transport bus
+    Bus.init({ disableLocal: CFG.noA, ws: CFG.ws, wsport: CFG.wsport, wspw: CFG.wspw });
+    const sendHello = (withSnapshot) => {
+      Bus.send('hello', { role: 'widget', lastSeq: cur ? cur.seq : 0, snapshot: withSnapshot && cur ? cur : null });
+    };
+    Bus.on((msg) => {
+      switch (msg.type) {
+        case 'state': applyState(msg.payload, 'live'); break;
+        case 'hello': if (msg.payload && msg.payload.role === 'control') sendHello(true); break;
+        case 'summary_show': ensureAudio(); showSummary(msg.payload); break;
+        case 'chime_test': playChime(true); break;
+        default: break;
+      }
+    });
+    let prevWs = 'off';
+    Bus.onStatus((st) => { if (st.ws === 'on' && prevWs !== 'on') sendHello(true); prevWs = st.ws; });
+    sendHello(true);
+    // 3) if no live state within 2 s keep the cached render; retry hello quietly
+    setTimeout(() => { if (!gotLive) { renderAll(); sendHello(true); } }, 2000);
+    setInterval(() => sendHello(false), 20000);
+  }
+  startLoop();
+  tick();
+})();
+</script>
+</body>
+</html>
