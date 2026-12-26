@@ -4,6 +4,7 @@
 
 无需账号、无云端依赖、无水印、无月费订阅，解压后作为 OBS 浏览器源即可直接使用。
 
+- **国内下载（夸克网盘，速度更快）**：[https://pan.quark.cn/s/32edca23387f](https://pan.quark.cn/s/32edca23387f)
 - **爱发电主页（完整 Pro 版 & 持续更新）**：[https://afdian.com/a/CozyCraft](https://afdian.com/a/CozyCraft)
 
 ![CozyFocus Demo](assets/demo.gif)
@@ -12,7 +13,7 @@
 
 ## 3 步快速使用（OBS Studio 28+）
 
-1. 下载本仓库中的 `widget_lite.html` 到本地固定文件夹（支持中文与空格路径）。
+1. 下载本仓库中的 `widget_lite.html`（或从上面的夸克网盘下载压缩包解压）到本地固定文件夹（支持中文与空格路径）。
 2. 打开 OBS → **来源（Sources）** → `+` → **浏览器（Browser）** → 命名为 `CozyFocus`。
 3. 取消勾选 **本地文件**，将 `widget_lite.html` 的本地 `file:///` 地址粘贴到 **URL** 栏，尺寸设为 `480 × 640`（卡片模式）或 `1280 × 120`（横条模式）。
 
