@@ -5,7 +5,8 @@
 无需账号、无云端依赖、无水印、无月费订阅，解压后作为 OBS 浏览器源即可直接使用。
 
 - **国内下载（夸克网盘，速度更快）**：[https://pan.quark.cn/s/32edca23387f](https://pan.quark.cn/s/32edca23387f)
-- **爱发电主页（完整 Pro 版 & 持续更新）**：[https://afdian.com/a/CozyCraft](https://afdian.com/a/CozyCraft)
+- **国内 Pro 完整版（爱发电）**：[https://afdian.com/a/CozyCraft](https://afdian.com/a/CozyCraft)
+- **International Pro Edition (Gumroad, $9 one-time)**: [https://cozycrafttools.gumroad.com/l/pmbvuy](https://cozycrafttools.gumroad.com/l/pmbvuy)
 
 ![CozyFocus Demo](assets/demo.gif)
 
@@ -45,4 +46,4 @@
 **CozyFocus OBS Lite** is a 100% offline, zero-watermark Pomodoro timer & task list browser overlay for **OBS Studio 28+**.
 
 - Add `widget_lite.html` as an OBS Browser Source (`480×640` for Card or `1280×120` for Bar).
-- Need the interactive **OBS Custom Browser Dock**, **Visual Customizer**, **4 built-in themes**, and **OBS WebSocket v5 sync**? Get **CozyFocus Pro** at [https://afdian.com/a/CozyCraft](https://afdian.com/a/CozyCraft).
+- Need the interactive **OBS Custom Browser Dock**, **Visual Customizer**, **4 built-in themes**, and **OBS WebSocket v5 sync**? Get **CozyFocus Pro ($9 one-time)** on [Gumroad](https://cozycrafttools.gumroad.com/l/pmbvuy) (or [Afdian](https://afdian.com/a/CozyCraft) for China/Alipay/WeChat Pay).
