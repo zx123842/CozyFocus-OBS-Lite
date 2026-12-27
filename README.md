@@ -6,7 +6,7 @@
 
 - **国内下载（夸克网盘，速度更快）**：[https://pan.quark.cn/s/32edca23387f](https://pan.quark.cn/s/32edca23387f)
 - **国内 Pro 完整版（爱发电）**：[https://afdian.com/a/CozyCraft](https://afdian.com/a/CozyCraft)
-- **International Pro Edition ($9 one-time)**: [Ko-fi Shop](https://ko-fi.com/s/272523ddcf) · [Gumroad](https://cozycrafttools.gumroad.com/l/pmbvuy)
+- **International Pro Edition ($9 one-time)**: [Ko-fi Shop](https://ko-fi.com/s/272523ddcf) · [Gumroad](https://cozycrafttools.gumroad.com/l/cozyfocus-pro)
 
 ![CozyFocus Demo](assets/demo.gif)
 
@@ -46,4 +46,4 @@
 **CozyFocus OBS Lite** is a 100% offline, zero-watermark Pomodoro timer & task list browser overlay for **OBS Studio 28+**.
 
 - Add `widget_lite.html` as an OBS Browser Source (`480×640` for Card or `1280×120` for Bar).
-- Need the interactive **OBS Custom Browser Dock**, **Visual Customizer**, **4 built-in themes**, and **OBS WebSocket v5 sync**? Get **CozyFocus Pro ($9 one-time)** on [Ko-fi](https://ko-fi.com/s/272523ddcf) or [Gumroad](https://cozycrafttools.gumroad.com/l/pmbvuy) (or [Afdian](https://afdian.com/a/CozyCraft) for China/Alipay/WeChat Pay).
+- Need the interactive **OBS Custom Browser Dock**, **Visual Customizer**, **4 built-in themes**, and **OBS WebSocket v5 sync**? Get **CozyFocus Pro ($9 one-time)** on [Ko-fi](https://ko-fi.com/s/272523ddcf) or [Gumroad](https://cozycrafttools.gumroad.com/l/cozyfocus-pro) (or [Afdian](https://afdian.com/a/CozyCraft) for China/Alipay/WeChat Pay).
