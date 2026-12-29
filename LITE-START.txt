@@ -1,0 +1,34 @@
+CozyFocus Lite 1.0.9
+Extract the ZIP first. Open widget_lite.html in a browser. Wait two seconds for Start and Reset.
+OBS: Add Browser Source. Leave Local file unchecked and paste the full file:/// address from the browser. Use 480 × 640. Right-click the source and choose Interact to use the buttons.
+Optional: append the following to the address for a 50-minute timer, 10-minute breaks and automatic start:
+?mins=50&break=10&label=Deep%20Work&autostart=1&bustoken=Study
+Use a different bustoken for each independent timer. For the horizontal bar add &layout=bar and set 1280 × 120.
+Reloading the same configuration preserves a manual pause. Every four breaks the counter returns to 1/4. Keep a source running for audible reminders.
+
+先解压，再打开 widget_lite.html。约两秒后可点击开始和重置。
+在 OBS 添加浏览器源，取消勾选“本地文件”，粘贴浏览器地址栏里的完整 file:/// 地址。尺寸设为 480 × 640，右键源选“交互”操作按钮。
+在地址末尾添加上方问号开头的整行参数，可自动启动 50 分钟专注和 10 分钟休息。不同计时器使用不同 bustoken。横条模式继续加 &layout=bar，尺寸设为 1280 × 120。
+相同配置刷新后保留手动暂停。每四轮休息后回到 1/4。铃声需要至少一个可发声的源持续运行。
+
+
+Stream mode / 直播模式
+To hide buttons, append &controls=0 to the example URL. Use autostart=1 with a fresh group name. Remove controls=0 to regain access to Start and Reset. For multiple scenes reuse the same existing source. Keep a source running and record a short private test first.
+如需隐藏按钮，在上方示例末尾追加 &controls=0，搭配 autostart=1 和新的分组名。删除 controls=0 可恢复按钮。多场景优先复用同一个源，保持源运行并先录制短片验证。
+
+
+Troubleshooting / 故障排除
+If audio works but the whole source is black, first open the HTML file in a browser. If it displays correctly, try disabling browser source hardware acceleration in OBS settings, then fully quit and reopen OBS. This affects all browser sources. Restore the setting if it does not help.
+如果有声音但整个源黑屏，先用浏览器打开 HTML。若浏览器显示正常，可尝试在 OBS 设置里关闭浏览器源硬件加速，完全退出 OBS 后重新打开。此设置影响全部浏览器源，若无改善请恢复原设置。
+
+1.0.5 improves chime coordination during refresh.
+1.0.5 改进了刷新期间的多窗口响铃协调。
+
+1.0.6 • Hidden tasks stay hidden in summaries. 隐藏任务后总结卡也隐藏任务。
+
+
+1.0.7 • After a sleep delay of over one minute past the deadline, the timer advances once and waits. Check the phase before restarting.
+从休眠恢复时若超时超过一分钟，计时器只切换一次并暂停。确认当前阶段后再继续。
+
+1.0.8 • The timer keeps moving through phases while its scene is hidden. If the same timer sits in several scenes, the copy on air plays the chime. A scene without the timer has no chime.
+场景隐藏期间计时会正常进入后续阶段。同一计时器放在多个场景时，由正在播出的源响铃。当前场景里没有计时源时不会响铃。

@@ -1,137 +1,20 @@
-CozyFocus Pro v1.0: Single-User Licence
-Cozy Stream Focus Overlay: Pomodoro Timer, Task List, Clock & Custom Status Text + OBS Dock Controller
+CozyFocus Lite: Free-Use Licence
 Copyright (c) 2026 the CozyFocus author. All rights reserved.
+The English text is binding. The Chinese text is a courtesy translation.
 
-The English text below is the binding version. The Chinese text is a courtesy
-translation. If the two differ, the English version applies.
+1. You may use CozyFocus Lite free of charge on your own computers, on any
+   stream, recording or video, including monetized ones, and change it for
+   your own use.
+2. You may not sell it, re-upload it, or include it in another product or
+   pack. To share it, please send people to the original shop page.
+3. It bundles no third-party code, fonts or audio and collects no data.
+4. IT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE MAXIMUM EXTENT
+   PERMITTED BY LAW, THE AUTHOR IS NOT LIABLE FOR ANY DAMAGES ARISING FROM ITS
+   USE, INCLUDING INTERRUPTED STREAMS.
 
-=============================================================================
-ENGLISH (BINDING)
-=============================================================================
-
-1. DEFINITIONS
-   "Product" means every file in this package: widget.html, control.html,
-   customizer.html, START_HERE.html, README.md, LICENSE.txt, and any updates
-   you receive for them.
-   "You" means the one person, or one single-creator channel/brand, who bought
-   the Product.
-
-2. WHAT YOU MAY DO
-   a) Install and use the Product on any number of computers that you
-      personally use.
-   b) Use it on unlimited live streams, recordings and videos on channels
-      you own or operate, on any platform, including monetized content
-      (subscriptions, ads, sponsorships, donations).
-   c) Modify the Product for your own use (colours, text, layout, code).
-   d) Show the Product on screen. Viewers seeing it on your stream is not
-      redistribution.
-
-3. WHAT YOU MAY NOT DO
-   a) Resell, sublicense, rent, lend, share, give away, re-upload or
-      otherwise redistribute the Product or any modified version of it,
-      whether paid or free. This includes file-sharing sites, Discord
-      servers, marketplaces, template packs and "free download" pages.
-   b) Include the Product, or a substantial part of it, in another product,
-      overlay pack, template, theme, widget service or software you
-      distribute or sell.
-   c) Claim authorship of the Product or remove this licence file.
-   d) Use the Product on behalf of more than one person. Agencies,
-      networks or teams that set it up for several creators need one
-      licence per creator.
-
-4. OWNERSHIP
-   The Product is licensed, not sold. The author keeps all intellectual
-   property rights. Your streams, videos and content remain entirely yours.
-
-5. THIRD-PARTY NOTICES
-   The Product bundles no third-party code, fonts or audio. It uses
-   only the fonts already installed on your system, and it synthesizes sounds
-   at runtime with the Web Audio API. If a future update bundles third-party
-   material (for example a SIL Open Font License font), the update will list
-   it here together with its licence text.
-
-6. PRIVACY
-   The Product makes no network requests. The only optional connection is
-   to obs-websocket on your own computer (127.0.0.1), and only when you
-   enable it.
-
-7. NO WARRANTY
-   THE PRODUCT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. Compatibility is
-   stated for OBS Studio 28 or newer. Other software is not guaranteed.
-
-8. LIMITATION OF LIABILITY
-   TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE AUTHOR IS NOT LIABLE FOR ANY
-   INDIRECT, INCIDENTAL, SPECIAL OR CONSEQUENTIAL DAMAGES (INCLUDING LOST
-   REVENUE, LOST DATA OR INTERRUPTED STREAMS) ARISING FROM THE USE OF OR
-   INABILITY TO USE THE PRODUCT. THE AUTHOR'S TOTAL LIABILITY IS LIMITED
-   TO THE AMOUNT YOU PAID FOR THE PRODUCT.
-
-9. TERMINATION
-   This licence ends automatically if you breach it. When it ends, you
-   must stop using the Product and delete all copies of it. Sections 4, 7
-   and 8 continue to apply after termination.
-
-10. REFUNDS & SUPPORT
-   Refunds follow the policy of the platform where you bought the Product
-   (Ko-fi, Gumroad or Afdian). For support, message the shop on that
-   platform.
-
-=============================================================================
-简体中文（参考译文，以英文版为准）
-=============================================================================
-
-1. 定义
-   「本产品」指本软件包中的全部文件：widget.html、control.html、
-   customizer.html、START_HERE.html、README.md、LICENSE.txt，以及你获得的
-   后续更新。
-   「你」指购买本产品的一位个人，或一个单一创作者的频道/品牌。
-
-2. 允许的行为
-   a) 在你本人使用的任意数量的电脑上安装和使用本产品。
-   b) 在你拥有或运营的频道上无限次用于直播、录播和视频，平台不限，包括
-      商业变现内容（订阅、广告、赞助、打赏）。
-   c) 为自用目的修改本产品（颜色、文字、布局、代码）。
-   d) 在画面中展示本产品。观众在你的直播中看到它不属于二次分发。
-
-3. 禁止的行为
-   a) 转售、再授权、出租、出借、分享、赠送、重新上传，或以任何其他方式
-      分发本产品或其修改版本，无论收费与否。包括网盘、Discord 服务器、
-      交易平台、模板包和「免费下载」页面。
-   b) 将本产品或其主要部分包含在你分发或销售的其他产品、画面包、模板、
-      主题、组件服务或软件中。
-   c) 声称拥有本产品的著作权，或删除本授权文件。
-   d) 代表多人使用本产品。为多位创作者部署的机构、公会或团队，需为每位
-      创作者购买一份授权。
-
-4. 所有权
-   本产品是授权使用，而非出售。作者保留全部知识产权。你的直播、视频和
-   内容完全归你所有。
-
-5. 第三方声明
-   本产品未打包任何第三方代码、字体或音频。它只使用你系统中已安装的字体，
-   并在运行时通过 Web Audio API 合成声音。若将来的更新打包了第三方素材
-   （例如 SIL 开源字体许可证 OFL 的字体），会在此处列出并附上其许可证文本。
-
-6. 隐私
-   本产品不发起任何网络请求。唯一可选的连接，是在你启用后连接到你本机
-   （127.0.0.1）上的 obs-websocket。
-
-7. 免责声明
-   本产品按「现状」提供，不提供任何明示或默示的担保，包括但不限于适销性、
-   特定用途适用性和不侵权的担保。兼容性声明仅针对 OBS Studio 28 及以上
-   版本，不保证其他软件可用。
-
-8. 责任限制
-   在法律允许的最大范围内，对于因使用或无法使用本产品而产生的任何间接、
-   附带、特殊或后果性损害（包括收入损失、数据丢失或直播中断），作者不承担
-   责任。作者的全部责任以你购买本产品所支付的金额为限。
-
-9. 终止
-   如你违反本协议，授权将自动终止。终止后你必须停止使用并删除本产品的全部
-   副本。第 4、7、8 条在终止后继续有效。
-
-10. 退款与支持
-   退款遵循你购买本产品的平台（Ko-fi、Gumroad 或爱发电）的政策。如需支持，
-   请在该平台私信店铺。
+1. 你可以在自己的电脑上免费使用 CozyFocus Lite，用于任何直播、录像或视频，包括
+   商业变现内容，也可以为自用目的修改。
+2. 不得出售、重新上传，或放入其他产品和素材包。想分享时，请把原店铺页面发给对方。
+3. 不含第三方代码、字体或音频，不收集任何数据。
+4. 按「现状」提供，不作任何担保。在法律允许的最大范围内，作者不对使用本软件造成的
+   任何损失负责，包括直播中断。

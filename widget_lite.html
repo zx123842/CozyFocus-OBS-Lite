@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CozyFocus Overlay · Pomodoro Timer, Task List, Clock &amp; Custom Status Text</title>
+<title>CozyFocus Lite · Pomodoro Timer, Task List, Clock &amp; Custom Status Text</title>
 <!--
-  CozyFocus Pro v1.0 · widget.html — the on-stream overlay (OBS Browser Source)
-  Paste the URL produced by customizer.html into the Browser Source "URL" field.
+  CozyFocus Lite v1.0.9 · widget_lite.html — the on-stream overlay (OBS Browser Source)
+  Paste the file URL for widget_lite.html into the Browser Source "URL" field.
   Do NOT tick "Local file" in OBS: that option strips the ?query settings.
   100% offline. The only optional network connection is ws://127.0.0.1 (your own OBS).
 -->
 <style>
 html, body { background: transparent !important; overflow: hidden !important; margin: 0; padding: 0; }
-html, body { width: 100%; height: 100%; }
+/* no selection: dragging in OBS Interact would put a highlight on stream */
+html, body { width: 100%; height: 100%; -webkit-user-select: none; user-select: none; }
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
@@ -36,19 +37,19 @@ html, body { width: 100%; height: 100%; }
   --bg: 246, 236, 223; --fg: #3b2a20; --fg-rgb: 59, 42, 32; --fg-soft: #6e5140;
   --accent: #c0703a; --break: #6f9460; --track: rgba(59, 42, 32, .14);
   --halo: rgba(255, 248, 238, .95); --radius: 22px; --rim: rgba(120, 80, 50, .18);
-  --shadow: 0 14px 34px rgba(60, 35, 20, .28);
+  --shadow: 0 3px 10px rgba(60, 35, 20, .3);
 }
 .theme-glass {
   --bg: 10, 12, 20; --fg: #f5f7ff; --fg-rgb: 245, 247, 255; --fg-soft: #c3cbe0;
   --accent: #8ab4ff; --break: #7ee0b5; --track: rgba(255, 255, 255, .14);
   --halo: rgba(0, 0, 0, .85); --radius: 22px; --rim: rgba(255, 255, 255, .22);
-  --shadow: 0 18px 40px rgba(0, 0, 0, .35);
+  --shadow: 0 3px 10px rgba(0, 0, 0, .4);
 }
 .theme-sage {
   --bg: 244, 241, 230; --fg: #1c2e23; --fg-rgb: 28, 46, 35; --fg-soft: #4a6151;
   --accent: #5f8a5c; --break: #b8873f; --track: rgba(36, 56, 44, .14);
   --halo: rgba(250, 248, 240, .95); --radius: 26px; --rim: rgba(70, 100, 70, .22);
-  --shadow: 0 14px 34px rgba(30, 50, 35, .22);
+  --shadow: 0 3px 10px rgba(30, 50, 35, .26);
 }
 .theme-pixel {
   --bg: 8, 6, 22; --fg: #e8f7ff; --fg-rgb: 232, 247, 255; --fg-soft: #a9bce0;
@@ -201,6 +202,7 @@ html, body { width: 100%; height: 100%; }
 
 /* ---------------- BAR layout (1280x120) ---------------- */
 .layout-bar .card { inset: 10px; }
+.layout-bar:not(.theme-pixel) .card { box-shadow: 0 2px 7px rgba(0, 0, 0, .3); }
 .layout-bar.theme-pixel .card { inset: 14px; }
 .layout-bar .view.main { display: flex; align-items: center; gap: 26px; padding: 0 30px 6px; }
 .b-time { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; min-width: 150px; }
@@ -241,6 +243,8 @@ html, body { width: 100%; height: 100%; }
 .sum-title { font-size: 1.7em; font-weight: 800; line-height: 1.15; margin-top: .2em; }
 .sum-meta { font-size: .82em; color: var(--fg-soft); font-weight: 600; margin-top: .35em; }
 .sum-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.hide-tasks .sum-stats { grid-template-columns:repeat(2,1fr); }
+.layout-bar.hide-tasks .sum-stats { grid-template-columns:repeat(2,112px); }
 .sum-stats .st { text-align: center; padding: .8em .3em; border-radius: calc(var(--radius) * .6); background: rgba(var(--bg), calc(.3 * var(--scrimf, 1))); box-shadow: inset 0 0 0 1px rgba(var(--fg-rgb), .12); }
 .theme-pixel .sum-stats .st { border-radius: 0; }
 .sum-stats b { display: block; font-size: 1.75em; font-weight: 800; line-height: 1.05; }
@@ -279,6 +283,33 @@ html, body { width: 100%; height: 100%; }
 .layout-bar .sum-stats { order: 3; }
 .layout-bar .sum-none { flex: 1 1 auto; min-width: 0; order: 2; font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .layout-bar .sum-thanks:not(.sum-none) { display: none; }
+
+/* Keep controls inside the overlay and reserve their space. */
+#stage #liteBar {position:static!important;transform:none!important;align-self:center;flex:none;gap:10px!important}
+#stage #liteBar button {font:600 14px/1.2 system-ui;color:var(--fg);background:rgba(var(--bg),.96)!important;border:1px solid var(--track)!important;padding:9px 18px!important}
+#stage #liteBar #liteToggle {background:var(--fg)!important;color:rgb(var(--bg))!important}
+#stage #liteBar button:hover {filter:brightness(.9)}
+#stage.independent .mod-tasks {display:none!important}
+.layout-card.independent .ringwrap,.layout-card.hide-tasks .ringwrap {margin:auto}
+.layout-card .ft {margin-top:auto}
+.layout-card.independent .ringwrap {width:clamp(210px,calc(325px * var(--fs)),360px)!important;height:clamp(210px,calc(325px * var(--fs)),360px)!important}
+.layout-card .time.hours{font-size:calc(42px * min(var(--fs),1.2))}
+.layout-card.independent .time {font-size:clamp(42px,calc(72px * var(--fs)),78px)}
+.layout-card.independent .time.hours {font-size:clamp(30px,calc(55px * var(--fs)),58px)}
+.layout-card .hdr {font-size:clamp(12px,1.12em,21px)}
+.layout-card .tasks {font-size:min(1em,22px)}
+.layout-card .ft {font-size:min(1em,23px)}
+.layout-card .status {overflow-wrap:anywhere}
+.layout-card.with-controls .view.main {gap:10px}
+.layout-bar .card {font-size:calc(16px * min(var(--fs),1.35))}
+.layout-bar .hdr {font-size:min(1.3em,24px)}
+.layout-bar .b-mid {gap:3px}
+.layout-bar .status {white-space:nowrap;display:block;text-overflow:ellipsis}
+.layout-bar .b-time .time {line-height:.98}
+.layout-bar .b-clock .date {margin-top:.18em}
+.layout-bar .b-time .ph2 {font-size:min(.7em,14px)}
+.layout-card .ringtxt .sub {max-width:70%;font-size:min(.8em,17px)}
+#stage.showing-summary #liteBar {display:none!important}
 </style>
 </head>
 <body>
@@ -289,12 +320,16 @@ html, body { width: 100%; height: 100%; }
 const Bus = (() => {
   'use strict';
   const APP = 'cozyfocus', V = 1, CHANNEL = 'cozyfocus.v1', LS_MSG = 'cozyfocus.v1.msg';
+  // Optional shared token (&bustoken=... on every page): when set, messages
+  // without the same token are ignored, so other local pages cannot spoof state.
+  const BUS_TOKEN = new URLSearchParams(location.search).get('bustoken') || '';
   const src = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const listeners = new Set();
   const statusListeners = new Set();
   const seen = new Map();
   const status = { local: false, bc: false, ls: false, ws: 'off', wsError: '' };
   let bc = null, lsOk = false, localDisabled = false, started = false;
+  let bcHeard = false, lsHeard = false; // which local path has carried a message from another page
   let ws = null, wsCfg = { enabled: false, port: 4455, password: '' };
   let wsTimer = null, wsBackoff = 1000, wsReqId = 0, msgSeq = 0;
 
@@ -304,8 +339,10 @@ const Bus = (() => {
     statusListeners.forEach((fn) => { try { fn(snap); } catch (e) { /* listener errors never break the bus */ } });
   }
 
+  const ours = (m) => !!m && m.app === APP && m.src !== src && (m.tok || '') === BUS_TOKEN;
   function deliver(msg, via) {
     if (!msg || typeof msg !== 'object' || msg.app !== APP || msg.v !== V) return;
+    if ((msg.tok || '') !== BUS_TOKEN) return;
     if (msg.src === src) return; // own echo (BroadcastCustomEvent echoes to sender)
     const key = msg.src + '|' + msg.type + '|' + msg.seq + '|' + msg.ts;
     if (seen.has(key)) return; // same envelope already arrived on the other transport
@@ -323,7 +360,7 @@ const Bus = (() => {
     try {
       if (typeof BroadcastChannel === 'function') {
         bc = new BroadcastChannel(CHANNEL);
-        bc.onmessage = (e) => deliver(e.data, 'local');
+        bc.onmessage = (e) => { if (ours(e.data)) bcHeard = true; deliver(e.data, 'local'); };
       }
     } catch (e) { bc = null; }
     try {
@@ -333,16 +370,19 @@ const Bus = (() => {
       lsOk = true;
       window.addEventListener('storage', (e) => {
         if (e.key !== LS_MSG || !e.newValue) return;
-        try { deliver(JSON.parse(e.newValue), 'local'); } catch (err) { /* malformed */ }
+        try { const m = JSON.parse(e.newValue); if (ours(m)) lsHeard = true; deliver(m, 'local'); } catch (err) { /* malformed */ }
       });
     } catch (e) { lsOk = false; }
     setStatus({ bc: !!bc, ls: lsOk, local: !!bc || lsOk });
   }
 
-  function sendLocal(env) {
+  /* Browsers cap how often localStorage is written to disk (about once a minute when busy).
+     Repeating messages stay off it unless it is the only path that works, so that real
+     changes reach the disk sooner and are less likely to be lost in a crash. */
+  function sendLocal(env, periodic) {
     if (localDisabled) return;
     if (bc) { try { bc.postMessage(env); } catch (e) { /* channel closed */ } }
-    if (lsOk) { try { localStorage.setItem(LS_MSG, JSON.stringify(env)); } catch (e) { /* quota / disabled */ } }
+    if (lsOk && (!periodic || !bc || (lsHeard && !bcHeard))) { try { localStorage.setItem(LS_MSG, JSON.stringify(env)); } catch (e) { /* quota / disabled */ } }
   }
 
   /* ---------- SHA-256 (WebCrypto, with embedded pure-JS fallback) ---------- */
@@ -480,9 +520,9 @@ const Bus = (() => {
     startLocal();
     configureWs({ enabled: opts.ws, port: opts.wsport, password: opts.wspw });
   }
-  function send(type, payload, seq) {
-    const env = { app: APP, v: V, type: type, seq: typeof seq === 'number' ? seq : ++msgSeq, ts: Date.now(), src: src, payload: payload === undefined ? null : payload };
-    sendLocal(env);
+  function send(type, payload, seq, periodic) {
+    const env = { app: APP, v: V, type: type, seq: typeof seq === 'number' ? seq : ++msgSeq, ts: Date.now(), src: src, payload: payload === undefined ? null : payload, tok: BUS_TOKEN || undefined };
+    sendLocal(env, periodic);
     sendWs(env);
     return env;
   }
@@ -600,14 +640,16 @@ const Contrast = (() => {
   const clampInt = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
   const pick = (v, list, d) => (list.indexOf(v) >= 0 ? v : d);
   const navZh = /^zh/i.test(navigator.language || '');
-  const showList = (q.get('show') || 'timer,tasks,clock,status,round').split(',').map((s) => s.trim().toLowerCase());
+  const showRaw = (q.get('show') || '').split(',').map((s) => s.trim().toLowerCase())
+    .filter((s) => ['timer', 'tasks', 'clock', 'status', 'round'].indexOf(s) >= 0);
+  const showList = showRaw.length && showRaw.every(m=>m==='round') ? ['timer','round'] : showRaw.length ? showRaw : ['timer', 'tasks', 'clock', 'status', 'round'];
   const accentRaw = (q.get('accent') || '').replace(/^#/, '');
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CFG = {
-    theme: pick(q.get('theme'), ['cafe', 'glass', 'sage', 'pixel'], 'cafe'),
+    theme: 'cafe', // Lite: single appearance (4 themes are Pro)
     layout: pick(q.get('layout'), ['card', 'bar'], 'card'),
     lang: pick(q.get('lang'), ['en', 'zh'], navZh ? 'zh' : 'en'),
-    accent: /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accentRaw) ? '#' + accentRaw : '',
+    accent: '', // Lite: custom accent is Pro
     scrim: clampInt(q.get('scrim'), 0, 100, 60),
     text: pick(q.get('text'), ['none', 'shadow', 'outline'], 'shadow'),
     scale: clampInt(q.get('scale'), 50, 200, 100),
@@ -621,13 +663,21 @@ const Contrast = (() => {
     wspw: q.get('wspw') || '',
     summary: clampInt(q.get('summary'), 3, 15, 5),
     demo: q.get('demo') === '1',
+    mins: clampInt(q.get('mins'), 1, 180, 25),
+    breakMins: clampInt(q.get('break'), 1, 60, 5),
+    label: (q.get('label') || '').slice(0, 60),
+    autostart: q.get('autostart') === '1',
+    chimeAlways: q.get('chime_always') === '1',
     noA: q.get('debug_noA') === '1'
   };
   const T = I18N[CFG.lang];
+  if (CFG.wspw) console.warn('[cozyfocus] OBS WebSocket password is in the URL (wspw). Do not share scene collections or screenshots containing it.');
   const W = CFG.layout === 'bar' ? 1280 : 480;
   const H = CFG.layout === 'bar' ? 120 : 640;
-  const CACHE_KEY = 'cozyfocus.v1.widgetCache';
-  const STATE_KEY = 'cozyfocus.v1.state';
+  const token = new URLSearchParams(location.search).get('bustoken');
+  const scope = token ? ':' + encodeURIComponent(token) : '';
+  const CACHE_KEY = 'cozyfocus.v1.widgetCache' + scope;
+  const STATE_KEY = 'cozyfocus.v1.state' + scope;
 
   /* ================= DOM ================= */
   const stage = document.getElementById('stage');
@@ -708,6 +758,25 @@ const Contrast = (() => {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   stage.innerHTML = CFG.layout === 'bar' ? buildBar() : buildCard();
+  // Standalone controls (Lite / no control.html): shown only until a live control connects.
+  const liteBar = document.createElement('div');
+  liteBar.id = 'liteBar';
+  liteBar.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:none;gap:8px;z-index:50;font-family:inherit';
+  liteBar.innerHTML = '<button id="liteToggle" style="padding:6px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.85);cursor:pointer;font-size:14px"></button>' +
+    '<button id="liteReset" style="padding:6px 14px;border-radius:999px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.85);cursor:pointer;font-size:14px"></button>';
+  if(CFG.layout==='bar')stage.querySelector('.b-mid').after(liteBar);
+  else stage.querySelector('.view.main').appendChild(liteBar);
+  const syncPill = document.createElement('div');
+  syncPill.id = 'syncPill';
+  syncPill.style.cssText = 'position:absolute;left:10px;bottom:10px;z-index:50;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;display:none';
+  stage.appendChild(syncPill);
+  // Setup problems must be visible: without this the overlay looks like a working solo timer.
+  const helpNote = document.createElement('div');
+  helpNote.id = 'helpNote'; helpNote.setAttribute('role', 'alert');
+  helpNote.style.cssText = 'position:absolute;left:14px;right:14px;bottom:14px;z-index:60;padding:12px 16px;border-radius:10px;background:#782620;color:#fff;font:600 17px/1.4 system-ui,sans-serif;text-align:center;text-shadow:none;display:none';
+  stage.appendChild(helpNote);
+  function setHelp(text) { if (q.get('controls') === '0') text = ''; helpNote.textContent = text || ''; helpNote.style.display = text ? 'block' : 'none'; }
+  function setSyncPill(text) { if(q.get('controls')==='0') text=''; syncPill.textContent = text || ''; syncPill.style.display = text ? 'block' : 'none'; }
   const $ = (id) => document.getElementById(id);
   const el = {
     hdr: $('hdr'), ph: $('ph'), rd: $('rd'), sep: $('sep'), act: $('act'), pchip: $('pchip'),
@@ -755,9 +824,36 @@ const Contrast = (() => {
       o.start(t); o.stop(t + dur + 0.05);
     });
   }
+  /* ---------- Which source may sound ----------
+     OBS only mixes audio from sources that are on the program output. A copy sitting in
+     another scene (hidden) or only in the Studio Mode preview (visible, not active) is
+     silent, so it lets an on-air copy claim each sound first. */
+  let onAir = !document.hidden;
+  window.addEventListener('obsSourceActiveChanged', (e) => { onAir = !!(e.detail && e.detail.active); });
+  const yieldMs = () => (document.hidden ? 1000 : onAir ? 0 : 700);
+  const deferred = [];
+  function later(ms, fn) {
+    if (ms <= 0) fn();
+    else if (document.hidden) deferred.push({ at: Date.now() + ms, fn }); // run from tick(), see everyTick
+    else setTimeout(fn, ms);
+  }
+  function runDeferred(all) {
+    const t = Date.now();
+    for (let i = deferred.length - 1; i >= 0; i--) if (all || deferred[i].at <= t) deferred.splice(i, 1)[0].fn();
+  }
+  let pendingChimeAt = 0;
   function playChime(force) {
     if ((!CFG.chime && !force) || CFG.demo) return;
     if (!ensureAudio()) return;
+    if (actx.state !== 'running') {
+      // Autoplay policy may keep the context suspended with no user gesture.
+      // Queue the chime briefly and retry resume; drop it if it goes stale.
+      pendingChimeAt = Date.now();
+      actx.resume().then(() => {
+        if (actx.state === 'running' && Date.now() - pendingChimeAt < 5000) { pendingChimeAt = 0; playChime(force); }
+      }).catch(() => {});
+      return;
+    }
     const v = (CFG.vol / 100) * 0.32;
     if (v <= 0) return;
     const t = actx.currentTime + 0.03;
@@ -776,6 +872,192 @@ const Contrast = (() => {
   let cur = null;          // last applied snapshot from control.html
   let gotLive = false;     // received at least one live state
   let chimedFor = null;    // endsAt for which the phase-end chime already played
+  const INSTANCE_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  function claimKey() { return standalone && !takeover ? LITE_KEY+'|chime' : 'cozyfocus.v1.chimeClaim'+scope; }
+  // Serialise same-origin claimants. Older hosts still verify the saved
+  // owner after a short settle window. The Dock handles separate profiles.
+  function claimChime(endsAt, play) {
+    const key=claimKey()+(typeof endsAt==='string'?'|tick':endsAt<0?'|test':'');
+    const claim=()=>{
+      try {
+        if (readJSON(key)?.endsAt===endsAt) return;
+        localStorage.setItem(key, JSON.stringify({endsAt, token:INSTANCE_ID, at:Date.now()}));
+      } catch (_) { play(); return; }
+      return new Promise(resolve=>later(60,()=>{
+        const owner=readJSON(key);
+        resolve();
+        if(owner && owner.endsAt===endsAt && owner.token===INSTANCE_ID) play();
+      }));
+    };
+    if (navigator.locks && navigator.locks.request) {
+      navigator.locks.request(key,claim).catch(()=>{ if(readJSON(key)?.endsAt!==endsAt) claim(); });
+    } else claim();
+  }
+  const pendingSounds=new Map();
+  function routeSound(id, play) {
+    if(!gotLive || !owner || Bus.status.ws!=='on') {play();return}
+    if(pendingSounds.has(id))return;
+    const ticket={dock:owner,play};
+    pendingSounds.set(id,ticket);
+    Bus.send('sound_request',{id,dock:owner});
+    later(650,()=>{if(pendingSounds.delete(id)) play()});
+  }
+  function playChimeOnce(endsAt) { if (!CFG.chime || CFG.vol <= 0 || CFG.demo) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const asked = Date.now();
+    const ready = () => later(yieldMs(), () => {
+      if (Date.now()-asked < 5000) routeSound('end:'+endsAt,()=>claimChime(endsAt, () => playChime()));
+    });
+    if (ctx.state === 'running') ready();
+    else {
+      const queued = Date.now();
+      ctx.resume().then(() => {
+        if (ctx.state === 'running' && Date.now()-queued < 5000) ready();
+      }).catch(() => {});
+    } }
+
+  /* ================= Standalone mode (no control.html) ================= */
+  const LITE_KEY = 'cozyfocus.v1.liteState' + scope + '|' +
+    JSON.stringify([CFG.mins, CFG.breakMins, CFG.label, CFG.autostart]);
+  let lastLive = 0, owner = '', takeover = false;
+  function detach() {
+    if (!gotLive || !cur || CFG.demo) return;
+    gotLive = false; standalone = takeover = true;
+    showLiteBar(); setSyncPill(''); tick();
+    if (cur.running && cur.endsAt && Date.now() >= cur.endsAt) liteAdvance();
+  }
+  function persistRecovery() {
+    const saved = readJSON(STATE_KEY);
+    if (validState(saved) && saved.seq > cur.seq && saved.seq<=Date.now()+60000) {cur=saved;renderAll();showLiteBar();return;}
+    if (!Number.isSafeInteger(cur.recoveryBase)) cur.recoveryBase=cur.seq;
+    cur.seq = Math.max(cur.seq + 1, Date.now());
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(cur)); } catch (_) {}
+    renderAll(); showLiteBar();
+  }
+  function recoverPhase(phase, run, remaining, completed) {
+    const now = Date.now();
+    if (cur.phase === 'focus' && cur.running && cur.segStart && cur.session)
+      cur.session.focusMsTotal += Math.max(0, Math.min(now,cur.endsAt)-cur.segStart);
+    cur.phase = phase; cur.running = run;
+    const from = run && completed ? completed : now; // keep the schedule exact when a phase rolls over
+    cur.endsAt = run ? from + remaining : null;
+    cur.pausedRemainingMs = run ? null : remaining;
+    cur.segStart = run ? from : null;
+    cur.lastEvent = completed ? {type:'complete', endedAt:completed, at:now} : null;
+    persistRecovery();
+  }
+  let standalone = false;
+  function liteState(phase, running, endsAt, pausedRemainingMs, round) {
+    const total = (phase === 'short' ? CFG.breakMins : CFG.mins) * 60000;
+    return { v: 1, seq: Date.now(), phase, running, endsAt, pausedRemainingMs,
+      phaseTotalMs: total, durations: { focus: CFG.mins, short: CFG.breakMins, long: CFG.breakMins },
+      round: round || 1, roundsPerSet: 4, autoStart: CFG.autostart,
+      tasks: [], activeTaskId: null, statusText: CFG.label, lastEvent: null };
+  }
+  function saveLite() { try { localStorage.setItem(LITE_KEY, JSON.stringify(cur)); } catch (e) {} }
+  function showLiteBar() {
+    const bar = document.getElementById('liteBar');
+    if (!bar) return;
+    const controls=standalone && q.get('controls')!=='0';
+    stage.classList.toggle('with-controls',controls);
+    stage.classList.toggle('independent',standalone && !takeover);
+    bar.style.display = controls ? 'flex' : 'none';
+    const tg = document.getElementById('liteToggle');
+    const rs = document.getElementById('liteReset');
+    if (tg) tg.textContent = cur && cur.running ? (CFG.lang === 'zh' ? '暂停' : 'Pause') : (CFG.lang === 'zh' ? '开始' : 'Start');
+    if (rs) rs.textContent = CFG.lang === 'zh' ? '重置' : 'Reset';
+  }
+  const openedAt = (window.performance && window.performance.timeOrigin) || Date.now();
+  function missedWhileConnecting(end) {
+    return Number.isFinite(end) && end>=openedAt && end<=Date.now() && Date.now()-end<5000;
+  }
+  function enterStandalone() {
+    if (gotLive || CFG.demo) return;
+    standalone = true;
+    let saved = null;
+    try { const raw = localStorage.getItem(LITE_KEY); saved = raw ? JSON.parse(raw) : null; } catch (e) {}
+    if (saved && ['focus','short'].includes(saved.phase) && validState(saved) && saved.durations && saved.durations.focus === CFG.mins && saved.durations.short === CFG.breakMins) {
+      if (saved.running && saved.endsAt && saved.endsAt <= Date.now()) {
+        // Keep the expiry if the timer finished during the initial Dock probe.
+        if (missedWhileConnecting(saved.endsAt)) {
+          cur=saved; chimedFor=saved.endsAt;
+          playChimeOnce(saved.endsAt); liteAdvance(); setSyncPill(''); return;
+        }
+        // Expired before this page opened: no late alert.
+        const next = saved.phase === 'focus' ? 'short' : 'focus';
+        cur = liteState(next, false, null, (next === 'short' ? CFG.breakMins : CFG.mins) * 60000, next === 'focus' ? (saved.round || 1)%4+1 : saved.round);
+        chimedFor = saved.endsAt;
+      } else {
+        cur = saved;
+        // System clock was set back: never show more time than the phase holds.
+        if (cur.running) cur.endsAt = Math.min(cur.endsAt, Date.now() + Math.max(totalOf(cur), 1000));
+        const ev=saved.lastEvent;
+        if(ev && ev.type==='complete' && missedWhileConnecting(ev.endedAt)) {
+          chimedFor=ev.endedAt; playChimeOnce(ev.endedAt);
+        }
+      }
+    } else {
+      cur = liteState('focus', CFG.autostart, CFG.autostart ? Date.now() + CFG.mins * 60000 : null,
+        CFG.autostart ? null : CFG.mins * 60000, 1);
+    }
+    saveLite(); renderAll(); showLiteBar(); setSyncPill('');
+  }
+  function liteToggle() {
+    if (standalone && takeover) {
+      ensureAudio();
+      if(cur.running && cur.endsAt<=Date.now()) return liteAdvance();
+      const p = cur.phase === 'idle' ? 'focus' : cur.phase;
+      const rem = cur.running ? cur.endsAt - Date.now() : cur.pausedRemainingMs || cur.durations[p]*60000;
+      if (!cur.phaseTotalMs) cur.phaseTotalMs = cur.durations[p]*60000;
+      return recoverPhase(p, !cur.running, Math.max(1000,rem));
+    }
+    if (!standalone || !cur) return;
+    ensureAudio();
+    const now = Date.now();
+    if (cur.running) {
+      if(cur.endsAt<=now) return liteAdvance();
+      cur = liteState(cur.phase, false, null, Math.max(0, cur.endsAt - now), cur.round);
+    } else {
+      const rem = typeof cur.pausedRemainingMs === 'number' ? cur.pausedRemainingMs
+        : (cur.phase === 'short' ? CFG.breakMins : CFG.mins) * 60000;
+      cur = liteState(cur.phase, true, now + Math.max(1000, rem), null, cur.round);
+      cur.phaseTotalMs = Math.max(cur.phaseTotalMs, rem);
+    }
+    saveLite(); renderAll(); showLiteBar();
+  }
+  function liteReset() {
+    if (standalone && takeover) {
+      cur.round = 1; cur.phaseTotalMs = cur.durations.focus*60000;
+      return recoverPhase('focus',false,cur.phaseTotalMs);
+    }
+    if (!standalone) return;
+    cur = liteState('focus', false, null, CFG.mins * 60000, 1);
+    saveLite(); renderAll(); showLiteBar();
+  }
+  // Over a minute late means the computer slept: advance once and wait. A hidden page whose
+  // timer was merely slowed can also be a minute late, so it gets a little more room.
+  let wasHidden = document.hidden;
+  const lateLimit = () => (wasHidden ? 90000 : 60000);
+  function liteAdvance() {
+    if (takeover) {
+      const focus = cur.phase === 'focus';
+      const next = focus ? (cur.round >= cur.roundsPerSet ? 'long' : 'short') : 'focus';
+      if (focus && cur.session) cur.session.pomodorosCompleted++;
+      if (!focus) cur.round = cur.phase === 'long' ? 1 : cur.round + 1;
+      cur.phaseTotalMs = cur.durations[next]*60000;
+      return recoverPhase(next, !!cur.autoStart && Date.now()-cur.endsAt<=lateLimit(), cur.phaseTotalMs, cur.endsAt);
+    }
+    const endedAt = cur.endsAt;
+    const next = cur.phase === 'focus' ? 'short' : 'focus';
+    const round = next === 'focus' ? (cur.round || 1) % 4 + 1 : cur.round;
+    const total = (next === 'short' ? CFG.breakMins : CFG.mins) * 60000;
+    const run=CFG.autostart && Date.now()-endedAt<=lateLimit();
+    cur = liteState(next, run, run ? endedAt + total : null, run ? null : total, round);
+    cur.lastEvent = {type:'complete', endedAt, at:Date.now()};
+    saveLite(); renderAll(); showLiteBar();
+    return endedAt;
+  }
   let lastActiveId = null;
   const popIds = new Set();
 
@@ -785,7 +1067,7 @@ const Contrast = (() => {
     return Math.max(1, Number(d[key]) || 25) * 60000;
   };
   function remainingOf(s, now) {
-    if (!s) return 25 * 60000;
+    if (!s) return CFG.mins * 60000;
     if (s.running && s.endsAt) return Math.max(0, s.endsAt - now);
     if (typeof s.pausedRemainingMs === 'number') return Math.max(0, s.pausedRemainingMs);
     return durOf(s, s.phase);
@@ -801,7 +1083,7 @@ const Contrast = (() => {
     return h > 0 ? h + ':' + p2(m) + ':' + p2(s) : p2(m) + ':' + p2(s);
   }
   function fmtDur(ms) {
-    const min = Math.round(ms / 60000);
+    const min = Math.floor(ms / 60000); // same rounding as the Dock
     const h = Math.floor(min / 60), m = min % 60;
     if (CFG.lang === 'zh') return h > 0 ? h + '小时' + (m ? m + '分' : '') : m + '分钟';
     return h > 0 ? h + 'h ' + (m < 10 ? '0' : '') + m + 'm' : m + 'm';
@@ -809,16 +1091,34 @@ const Contrast = (() => {
   const phaseLabel = (p) => T[p] || T.idle;
   const isBreak = (p) => p === 'short' || p === 'long';
 
-  function validState(s) { return s && typeof s === 'object' && s.v === 1 && typeof s.seq === 'number' && Array.isArray(s.tasks); }
+  function validState(s) {
+    if (!s || typeof s !== 'object' || s.v !== 1 || typeof s.seq !== 'number' || !Array.isArray(s.tasks)) return false;
+    if (['idle', 'focus', 'short', 'long'].indexOf(s.phase) < 0) return false;
+    if (s.running && !Number.isSafeInteger(s.endsAt)) return false;
+    if (!Number.isSafeInteger(s.seq) || s.seq<0) return false;
+    if (s.round!=null && (!Number.isInteger(s.round) || s.round<1 || s.round>12)) return false;
+    if (s.pausedRemainingMs!=null && (!Number.isFinite(s.pausedRemainingMs) || s.pausedRemainingMs<0)) return false;
+    if (!s.durations || !['focus','short','long'].every(k => Number.isFinite(s.durations[k]) && s.durations[k]>0)) return false;
+    if (typeof s.running!=='boolean' || (s.running && (s.phase==='idle' || s.endsAt<=0))) return false;
+    if (s.session!=null && (typeof s.session!=='object' || !Number.isFinite(s.session.focusMsTotal) ||
+        !Number.isSafeInteger(s.session.pomodorosCompleted) || s.session.pomodorosCompleted<0)) return false;
+    if (s.statusText!=null && typeof s.statusText!=='string') return false;
+    return s.tasks.every((t) => t && typeof t === 'object' && typeof t.text === 'string');
+  }
 
   function applyState(s, origin) {
     if (!validState(s)) return false;
-    if (cur && s.seq <= cur.seq) return false; // older or duplicate (arrived on the other transport)
+    if (origin === 'live') lastLive = Date.now();
+    if (cur && s.seq <= cur.seq && (origin !== 'live' || gotLive)) return false;
+    if (origin === 'live') takeover = false; // older or duplicate (arrived on the other transport)
     const prev = cur;
+    if (s.lastEvent?.type==='new_session' && s.lastEvent.at!==prev?.lastEvent?.at) dismissSummary();
     cur = s;
     const now = Date.now();
     if (origin === 'live') {
       gotLive = true;
+      if (standalone) { standalone = false; showLiteBar(); }
+      setSyncPill('');
       if (!CFG.demo) ensureAudio();
       if (!CFG.demo) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(s)); } catch (e) { /* storage unavailable */ } }
       if (prev) {
@@ -827,21 +1127,22 @@ const Contrast = (() => {
         let any = false;
         s.tasks.forEach((t) => { if (t.done && before.get(t.id) === false) { popIds.add(t.id); any = true; } });
         if (any) {
-          playTick();
+          if(CFG.chime && CFG.vol>0 && actx && actx.state==='running')
+            later(yieldMs(),()=>routeSound('task:'+s.seq,()=>claimChime('task:'+s.seq,playTick)));
           if (el.btasks) { el.btasks.classList.remove('pulse'); void el.btasks.offsetWidth; el.btasks.classList.add('pulse'); }
           setTimeout(() => { popIds.clear(); }, 700);
         }
       }
       // control completed a phase that this page did not chime for (e.g. it was hidden)
       const ev = s.lastEvent;
-      if (ev && ev.type === 'complete' && ev.endedAt && ev.endedAt !== chimedFor && now - (ev.at || 0) < 8000) {
+      if (ev && ev.type === 'complete' && ev.endedAt && ev.endedAt !== chimedFor && now - ev.endedAt < (CFG.chimeAlways ? 60000 : 5000)) {
         chimedFor = ev.endedAt;
-        playChime();
+        playChimeOnce(ev.endedAt);
       }
     } else if (s.running && s.endsAt && s.endsAt <= now) {
       chimedFor = s.endsAt; // stale snapshot from cache: don't chime on load
     }
-    renderAll();
+    try { renderAll(); } catch (e) { /* malformed snapshot must not blank the widget */ }
     return true;
   }
 
@@ -899,6 +1200,7 @@ const Contrast = (() => {
       start = Math.max(0, Math.min((ai < 0 ? 0 : ai) - 1, tasks.length - MAX + 1));
     }
     const room = tasks.length > MAX ? MAX - 1 : MAX;
+    if (room===1 && active) start=tasks.indexOf(active);
     const slice = tasks.slice(start, start + room);
     const hiddenCount = tasks.length - slice.length;
     let html = '';
@@ -930,6 +1232,7 @@ const Contrast = (() => {
     const total = totalOf(s);
     const t = fmt(rem);
     if (el.time.textContent !== t) el.time.textContent = t;
+    el.time.classList.toggle('hours', t.length>5);
     const frac = Math.max(0, Math.min(1, rem / total));
     if (el.prg) el.prg.setAttribute('stroke-dashoffset', (RING_C * (1 - frac)).toFixed(2));
     if (el.bfill) el.bfill.style.transform = 'scaleX(' + (1 - frac).toFixed(4) + ')';
@@ -939,7 +1242,7 @@ const Contrast = (() => {
       if (!s || s.phase === 'idle') sub = T.readySub;
       else if (!s.running) sub = T.paused;
       else if (rem <= 0) sub = T.timesUp;
-      else if (s.phase === 'focus') sub = (s.round || 1) >= (s.roundsPerSet || 4) ? T.nextLong : T.nextShort;
+      else if (s.phase === 'focus') sub = (!standalone || takeover) && (s.round || 1) >= (s.roundsPerSet || 4) ? T.nextLong : T.nextShort;
       else sub = T.nextFocus;
       if (el.sub.textContent !== sub) el.sub.textContent = sub;
     }
@@ -947,7 +1250,16 @@ const Contrast = (() => {
     // local phase-end chime (drift-free: compares absolute endsAt with the shared clock)
     if (s && s.running && s.endsAt && now >= s.endsAt && chimedFor !== s.endsAt) {
       chimedFor = s.endsAt;
-      if (now - s.endsAt < 5000) playChime();
+      if (now - s.endsAt < (CFG.chimeAlways ? 60000 : 5000)) playChimeOnce(s.endsAt);
+      if (standalone) liteAdvance();
+      else if (gotLive) {
+        // A closed dock may not deliver pagehide. Probe before taking over.
+        const end = s.endsAt;
+        Bus.send('hello', { role:'widget', lastSeq:s.seq });
+        later(850, () => {
+          if (gotLive && cur.running && cur.endsAt === end && Date.now() >= end) detach();
+        });
+      }
     }
 
     const d = new Date(now);
@@ -959,18 +1271,45 @@ const Contrast = (() => {
     }
   }
 
-  // 250 ms text loop, paused while the document is hidden
-  let loop = null;
-  function startLoop() { if (!loop) loop = setInterval(tick, 250); }
-  function stopLoop() { if (loop) { clearInterval(loop); loop = null; } }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopLoop(); else { tick(); startLoop(); } });
+  /* Browsers slow page timers to one wake-up a minute once a page has been hidden for a
+     while (OBS hides every source outside the current scene). A worker is not slowed, so
+     it drives fn while hidden. If workers are unavailable the slowed timer still runs. */
+  function everyTick(fn, ms) {
+    setInterval(fn, ms);
+    try {
+      const code = new Blob(['setInterval(()=>postMessage(0),' + ms + ')'], { type: 'text/javascript' });
+      new Worker(URL.createObjectURL(code)).onmessage = () => { if (document.hidden) fn(); };
+    } catch (e) { /* timers only */ }
+  }
+  // 250 ms text loop. It keeps running while hidden, so phases go on during scene changes.
+  let lastHello = Date.now(), helloFn = null;
+  function loopTick() {
+    tick(); runDeferred(false);
+    if (!document.hidden) wasHidden = false;
+    if (helloFn && Date.now() - lastHello >= 20000) { lastHello = Date.now(); helloFn(); }
+  }
+  function startLoop() { everyTick(loopTick, 250); }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { wasHidden = true; onAir = false; return; }
+    if (!window.obsstudio) onAir = true; // OBS reports going on air separately
+    loopTick(); runDeferred(true);
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  });
+  document.addEventListener('pointerdown', () => { ensureAudio(); });
 
   /* ================= End-of-Stream Focus Summary Card ================= */
   let sumTimers = [];
+  function dismissSummary() {
+    sumTimers.forEach(clearTimeout); sumTimers=[];
+    stage.classList.remove('showing-summary');
+    el.summary.classList.remove('in','out');
+    el.summary.textContent='';
+  }
   function showSummary(p) {
     p = p || {};
     sumTimers.forEach(clearTimeout); sumTimers = [];
-    const names = Array.isArray(p.tasks) ? p.tasks : [];
+    const includeTasks = CFG.show.has('tasks');
+    const names = includeTasks && Array.isArray(p.tasks) ? p.tasks : [];
     const count = typeof p.tasksCount === 'number' ? p.tasksCount : names.length;
     const shown = names.slice(0, 5);
     const extra = Math.max(0, count - shown.length);
@@ -988,9 +1327,9 @@ const Contrast = (() => {
       '<div class="sum-stats">' +
         '<div class="st"><b id="sFocus">' + esc(fmtDur(focusMs)) + '</b><span>' + esc(T.focusTime) + '</span></div>' +
         '<div class="st"><b id="sPom">' + poms + '</b><span>' + esc(T.pomodoros) + '</span></div>' +
-        '<div class="st"><b id="sTask">' + count + '</b><span>' + esc(T.tasksDone) + '</span></div>' +
+        (includeTasks ? '<div class="st"><b id="sTask">' + count + '</b><span>' + esc(T.tasksDone) + '</span></div>' : '') +
       '</div>' +
-      (list ? '<ul class="sum-list">' + list + '</ul>' : '<div class="sum-thanks sum-none">' + esc(T.noneDone) + '</div>') +
+      (!includeTasks ? '' : list ? '<ul class="sum-list">' + list + '</ul>' : '<div class="sum-thanks sum-none">' + esc(T.noneDone) + '</div>') +
       '<div class="sum-thanks">' + esc(T.thanks) + '</div>';
     el.summary.classList.remove('in', 'out');
     void el.summary.offsetWidth;
@@ -999,7 +1338,7 @@ const Contrast = (() => {
     if (CFG.motion) countUp(focusMs, poms, count);
     const holdMs = CFG.summary * 1000;
     sumTimers.push(setTimeout(() => { el.summary.classList.remove('in'); el.summary.classList.add('out'); }, Math.max(1000, holdMs - 400)));
-    sumTimers.push(setTimeout(() => { stage.classList.remove('showing-summary'); el.summary.classList.remove('out'); }, holdMs));
+    sumTimers.push(setTimeout(dismissSummary, holdMs));
   }
   function countUp(focusMs, poms, tasksN) {
     const a = $('sFocus'), b = $('sPom'), c = $('sTask');
@@ -1058,20 +1397,37 @@ const Contrast = (() => {
     // 1) render last known snapshot immediately (survives OBS restart / refresh)
     const cached = readJSON(CACHE_KEY);
     const shared = readJSON(STATE_KEY); // same-origin control state, when storage is shared
-    const best = [cached, shared].filter(validState).sort((a, b) => b.seq - a.seq)[0];
+    const nowBoot = Date.now();
+    const fresh = (s) => {
+      if (s.running && s.endsAt && s.endsAt <= nowBoot && !s.session) return false;
+      if (s.seq>nowBoot+60000 || nowBoot - s.seq > 24 * 3600 * 1000) return false;           // day-old snapshot
+      return true;
+    };
+    const best = (['mins','break','label','autostart'].some(k=>q.has(k)) ? [] : [cached, shared]).filter(validState).filter(fresh).sort((a, b) => b.seq - a.seq)[0];
     if (best) applyState(best, 'cache'); else renderAll();
+    // Lite has no Dock: no connection notice on screen.
 
     // 2) dual-transport bus
     Bus.init({ disableLocal: CFG.noA, ws: CFG.ws, wsport: CFG.wsport, wspw: CFG.wspw });
-    const sendHello = (withSnapshot) => {
-      Bus.send('hello', { role: 'widget', lastSeq: cur ? cur.seq : 0, snapshot: withSnapshot && cur ? cur : null });
+    const sendHello = (withSnapshot, periodic) => {
+      Bus.send('hello', { role: 'widget', lastSeq: cur && cur.session ? cur.seq : 0, snapshot: withSnapshot && cur && cur.session ? cur : null }, undefined, periodic);
     };
     Bus.on((msg) => {
       switch (msg.type) {
-        case 'state': applyState(msg.payload, 'live'); break;
+        case 'state': if (validState(msg.payload)) {
+          if(cur && cur.recoveryBase === msg.payload.seq && cur.seq > msg.payload.seq && Date.now()-cur.seq<86400000) {
+            sendHello(true); break;
+          }
+          owner = msg.src; applyState(msg.payload, 'live'); } break;
+        case 'control_offline': if (msg.src === owner) { owner = ''; sendHello(false); setTimeout(() => { if (!owner) detach(); }, 600); } break;
         case 'hello': if (msg.payload && msg.payload.role === 'control') sendHello(true); break;
         case 'summary_show': ensureAudio(); showSummary(msg.payload); break;
-        case 'chime_test': playChime(true); break;
+        case 'sound_grant': {
+          const g=msg.payload||{}, t=pendingSounds.get(g.id);
+          if(t && msg.src===t.dock){pendingSounds.delete(g.id);if(g.winner===Bus.src)t.play()}
+          break;
+        }
+        case 'chime_test': if(msg.payload && msg.payload.at) playChimeOnce(-msg.payload.at); break;
         default: break;
       }
     });
@@ -1079,8 +1435,30 @@ const Contrast = (() => {
     Bus.onStatus((st) => { if (st.ws === 'on' && prevWs !== 'on') sendHello(true); prevWs = st.ws; });
     sendHello(true);
     // 3) if no live state within 2 s keep the cached render; retry hello quietly
-    setTimeout(() => { if (!gotLive) { renderAll(); sendHello(true); } }, 2000);
-    setInterval(() => sendHello(false), 20000);
+    setTimeout(() => { if (!gotLive) {
+      if (cur && cur.session && cur.phase !== 'idle' && !['mins','break','label','autostart'].some(k=>q.has(k))) {
+        standalone = takeover = true;
+        showLiteBar(); setSyncPill(''); tick();
+        if (cur.running && cur.endsAt && Date.now() >= cur.endsAt) liteAdvance();
+      } else enterStandalone();
+      sendHello(true);
+    } }, 2000);
+    const lt = document.getElementById('liteToggle');
+    const lr = document.getElementById('liteReset');
+    if (lt) lt.addEventListener('click', liteToggle);
+    if (lr) lr.addEventListener('click', liteReset);
+    window.addEventListener('storage', (e) => {
+      if (!standalone || e.key !== (takeover ? STATE_KEY : LITE_KEY) || !e.newValue) return;
+      try { const s2 = JSON.parse(e.newValue); if (validState(s2) && (!cur || s2.seq >= cur.seq)) { const ev = s2.lastEvent;
+        if (ev && ev.type === 'complete' && ev.endedAt === cur.endsAt &&
+            ev.endedAt !== chimedFor && Date.now()-ev.endedAt < (CFG.chimeAlways ? 60000 : 5000)) {
+          chimedFor = ev.endedAt;
+          playChimeOnce(ev.endedAt);
+        }
+        cur = s2; renderAll(); showLiteBar(); } } catch (err) {}
+    });
+    setInterval(() => { if (gotLive && Date.now()-lastLive > 11500) detach(); }, 500);
+    helloFn = () => sendHello(false, true);
   }
   startLoop();
   tick();

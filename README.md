@@ -43,7 +43,9 @@
 
 ## English Quick Intro
 
-**CozyFocus OBS Lite** is a 100% offline, zero-watermark Pomodoro timer & task list browser overlay for **OBS Studio 28+**.
+**CozyFocus OBS Lite (v1.0.9)** is a 100% offline, zero-watermark Pomodoro timer & task list browser overlay for **OBS Studio 28+**.
 
-- Add `widget_lite.html` as an OBS Browser Source (`480×640` for Card or `1280×120` for Bar).
+- Add `widget_lite.html` as an OBS Browser Source (`480×640` for Card or `1280×120` for Bar). Leave **Local file** unchecked and paste the full `file:///` URL.
+- **v1.0.9 Update:** Active program scene gets chime priority in multi-scene & Studio Mode (no double chime); hidden scenes run through a background Worker so timers stay accurate; clear on-screen notices if "Local file" is ticked or WebSocket auth fails.
+- **Compatibility:** Tested on Windows 11 + OBS Studio 32.2. macOS, Streamlabs, TikTok LIVE Studio, and mobile apps are untested.
 - Need the interactive **OBS Custom Browser Dock**, **Visual Customizer**, **4 built-in themes**, and **OBS WebSocket v5 sync**? Get **CozyFocus Pro ($9 one-time)** on [Ko-fi](https://ko-fi.com/s/272523ddcf) or [Gumroad](https://cozycrafttools.gumroad.com/l/cozyfocus-pro) (or [Afdian](https://afdian.com/a/CozyCraft) for China/Alipay/WeChat Pay).
